@@ -1,4 +1,4 @@
-// Tweaks for Ardia 1.1.1
+// Tweaks for Ardia 1.1.2
 import {jsx} from "ardia/ui";
 import {Canvas,TextInput} from "ardia/widgets";
 import {call} from "ardia/browser";
@@ -6,38 +6,38 @@ import * as fs from "ardia/fs";
 // A reset restores the value from the beginning of this visit.
 export const groups = [
   ["Size and text", "", [
-    ["type.family","Interface font","Font used in menus, tabs, and settings. Websites keep their own fonts.","font","Inter"],
-    ["type.scale","Text size","Scales text across menus, tabs, and settings.",[85,130],100],
+    ["type.family","Interface font","Websites keep their own fonts.","font","Inter"],
+    ["type.scale","Text size","",[85,130],100],
   ]],
   ["Tabs","",[
-    ["metrics.rowHeight","Tab height","Vertical size of each tab below the pinned section.",[24,56],34],
-    ["metrics.rowGap","Space between tabs","Vertical gap separating tabs in the sidebar.",[0,12],3]
+    ["metrics.rowHeight","Tab height","",[24,56],34],
+    ["metrics.rowGap","Space between tabs","",[0,12],3]
   ]],
   ["Sidebar","",[
-    ["hide.navButtons","Show Back, Forward and Reload","Navigation controls at the top of the sidebar."],
-    ["hide.addressField","Show address bar","URL bar in the sidebar. Press Ctrl+L even when hidden."],
-    ["hide.pinned","Show pinned tabs","Pinned tabs and Top Apps section. Your pins stay saved."],
-    ["hide.newTab","Show New Tab button","Plus button below your tabs. Press Ctrl+T even when hidden."],
-    ["hide.downloads","Show Downloads button","Quick access to recent downloads at the bottom of the sidebar."],
+    ["hide.navButtons","Show Back, Forward and Reload"],
+    ["hide.addressField","Show address bar","Press Ctrl+L even when hidden."],
+    ["hide.pinned","Show pinned tabs"],
+    ["hide.newTab","Show New Tab button","Press Ctrl+T even when hidden."],
+    ["hide.downloads","Show Downloads button"],
 
   ]],
-  ["Corners","Roundness of browser elements. Set to 0 pt for sharp corners.",[
-    ["pinned","Pinned tiles","Square tiles for pinned Top Apps at the top of the sidebar.",24,10],
-    ["tile","Buttons and fields","Address bar, search boxes, and clickable buttons.",24,8],
-    ["control","Badges","Small tags, unread counters, and keyboard shortcut badges.",12,4],
-    ["toolbar","Toolbar","Top toolbar and floating address bar container.",24,8],
-    ["panel","Cards","Settings cards, pop-up menus, and command bar panel.",28,12],
-    ["sheet","Dialogs","Pop-up sheets, prompts, and confirmation dialogs.",32,16]
-  ].map(([k,label,help,max,d])=>["metrics.radius."+k,label,help,[0,max],d])],
-  ["Dark theme colors","Use #RRGGBB for solid colors or #RRGGBBAA to include opacity.",[
-    ["panel","Panel background","Main background behind panels. For the sidebar, use Window color above.","#0B0B10"],
-    ["card","Card background","Grouped setting cards and raised surfaces.","#111117"],
-    ["popoverFill","Menu background","Context menus, dropdowns, and popovers.","#111117"],
-    ["tabSelected","Selected tab","Highlight fill behind the active tab.","#E4E3FF18"],
-    ["tabHover","Tab on hover","Subtle highlight when pointing at a tab.","#E4E3FF0F"],
-    ["textPrimary","Main text","Headings, labels, and primary UI text.","#F0EFF9"],
-    ["textTab","Tab text","Page titles shown on sidebar tabs.","#E1E0EF"],
-    ["icon","Icons","Sidebar, toolbar, and menu icons.","#C2C1D2"]
+  ["Corners","",[
+    ["pinned","Pinned tiles",24,10],
+    ["tile","Buttons and fields",24,8],
+    ["control","Badges",12,4],
+    ["toolbar","Toolbar",24,8],
+    ["panel","Cards",28,12],
+    ["sheet","Dialogs",32,16]
+  ].map(([k,label,max,d])=>["metrics.radius."+k,label,"",[0,max],d])],
+  ["Dark theme colors","",[
+    ["panel","Panel background","For the sidebar, use Window color above.","#0B0B10"],
+    ["card","Card background","","#111117"],
+    ["popoverFill","Menu background","","#111117"],
+    ["tabSelected","Selected tab","","#E4E3FF18"],
+    ["tabHover","Tab on hover","","#E4E3FF0F"],
+    ["textPrimary","Main text","","#F0EFF9"],
+    ["textTab","Tab text","","#E1E0EF"],
+    ["icon","Icons","","#C2C1D2"]
   ].map(([k,label,help,d])=>["dark."+k,label,help,"color",d])]
 ];
 export const rows=groups.flatMap(g=>g[2]);
@@ -148,52 +148,62 @@ async function setGraphite(s,restore){
   if(restore)await fs.remove(backup,{});
 }
 const box=(style,children,props={})=>jsx("div",{class:style,children,...props});
-const hint=s=>box("text-xs text-muted",s);
+const titleText=s=>box("text-[13px] leading-[16px]",s);
+const headingText=s=>box("font-semibold text-[13px] leading-[16px] px-[14px]",s);
+const hint=s=>box("text-[11px] leading-[14px] text-muted",s);
 const blue="#0A84FF";
-function cornerPreview(k,v){
-  const part=k.slice(15);
-  const fill="#88889033",stroke="#A0A0B088",inner="#C2C1D277";
-  const r=(scale,cap)=>Math.min(cap,Math.max(0,Math.round(v*scale)));
-  let commands;
-  if(part==="pinned"){
-    const rad=r(0.45,7);
-    commands=[
-      {type:"rect",x:2,y:5,w:15,h:15,radius:rad,fill,stroke,width:1},
-      {type:"rect",x:21,y:5,w:15,h:15,radius:rad,fill,stroke,width:1},
-      {type:"circle",cx:9.5,cy:12.5,r:2.5,fill:inner},
-      {type:"circle",cx:28.5,cy:12.5,r:2.5,fill:inner}
-    ];
-  }else if(part==="tile"){
-    commands=[
-      {type:"rect",x:2,y:5,w:34,h:15,radius:r(0.45,7.5),fill,stroke,width:1},
-      {type:"rect",x:7,y:11,w:14,h:3,radius:1.5,fill:inner}
-    ];
-  }else if(part==="control"){
-    commands=[
-      {type:"rect",x:6,y:6,w:26,h:13,radius:r(0.6,6.5),fill:"#0A84FF33",stroke:"#0A84FF99",width:1},
-      {type:"rect",x:12,y:11,w:14,h:3,radius:1.5,fill:"#FFFFFFAA"}
-    ];
-  }else if(part==="toolbar"){
-    commands=[
-      {type:"rect",x:1,y:6,w:36,h:13,radius:r(0.45,6.5),fill,stroke,width:1},
-      {type:"circle",cx:7,cy:12.5,r:2,fill:inner},
-      {type:"circle",cx:13,cy:12.5,r:2,fill:inner},
-      {type:"rect",x:18,y:10.5,w:14,h:4,radius:2,fill:"#88889044"}
-    ];
-  }else if(part==="panel"){
-    commands=[
-      {type:"rect",x:3,y:2,w:32,h:21,radius:r(0.4,9),fill,stroke,width:1},
-      {type:"rect",x:7,y:9,w:24,h:1,radius:0,fill:"#88889055"},
-      {type:"rect",x:7,y:15,w:24,h:1,radius:0,fill:"#88889055"}
-    ];
-  }else{
-    commands=[
-      {type:"rect",x:3,y:2,w:32,h:21,radius:r(0.35,10),fill,stroke,width:1},
-      {type:"rect",x:8,y:7,w:16,h:2.5,radius:1,fill:inner},
-      {type:"rect",x:21,y:15,w:10,h:4.5,radius:2,fill:blue}
-    ];
-  }
-  return jsx(Canvas,{class:"w-[38px] h-[25px] shrink-0",commands});
+function cornersPreview(data,active){
+  const val=(part,d)=>display(data,["metrics.radius."+part,"","",[0,32],d]);
+  const cap=(v,max)=>Math.min(max,Math.max(0,v));
+  const style=part=>active==="metrics.radius."+part
+    ?{fill:"#0A84FF1F",stroke:blue,width:1.5}
+    :{fill:"#1A1A22",stroke:"#343440",width:1};
+  const rPinned=cap(val("pinned",10),16);
+  const rTile=cap(val("tile",8),11);
+  const rControl=cap(val("control",4),8);
+  const rToolbar=cap(val("toolbar",8),11);
+  const rPanel=cap(val("panel",12),16);
+  const rSheet=cap(val("sheet",16),18);
+  const commands=[
+    // Outer miniature browser frame
+    {type:"rect",x:1,y:1,w:418,h:122,radius:8,fill:"#0B0B10",stroke:"#262630",width:1},
+    // Sidebar background divider
+    {type:"rect",x:126,y:1,w:1,h:122,radius:0,fill:"#22222C"},
+    // Pinned tiles (2 large Top Apps tiles in sidebar)
+    {type:"rect",x:12,y:12,w:48,h:34,radius:rPinned,...style("pinned")},
+    {type:"circle",cx:36,cy:29,r:5,fill:"#6E6E7C"},
+    {type:"rect",x:66,y:12,w:48,h:34,radius:rPinned,...style("pinned")},
+    {type:"circle",cx:90,cy:29,r:5,fill:"#6E6E7C"},
+    // Buttons and fields (sidebar address bar / field)
+    {type:"rect",x:12,y:54,w:102,h:22,radius:rTile,...style("tile")},
+    {type:"rect",x:20,y:63.5,w:46,h:3,radius:1.5,fill:"#6E6E7C"},
+    // Sidebar tab row + Badges pill
+    {type:"rect",x:12,y:86,w:66,h:18,radius:4,fill:"#14141B"},
+    {type:"rect",x:20,y:93.5,w:36,h:3,radius:1.5,fill:"#555562"},
+    {type:"rect",x:84,y:87,w:30,h:16,radius:rControl,...style("control")},
+    {type:"rect",x:92,y:93.5,w:14,h:3,radius:1.5,fill:active==="metrics.radius.control"?"#FFFFFF":"#8A8A9A"},
+    // Toolbar (top of main area)
+    {type:"rect",x:138,y:12,w:268,h:22,radius:rToolbar,...style("toolbar")},
+    {type:"circle",cx:150,cy:23,r:3,fill:"#555562"},
+    {type:"circle",cx:161,cy:23,r:3,fill:"#555562"},
+    {type:"rect",x:174,y:19,w:120,h:8,radius:4,fill:"#262632"},
+    // Cards (bottom-left of main area)
+    {type:"rect",x:138,y:44,w:128,h:68,radius:rPanel,...style("panel")},
+    {type:"rect",x:150,y:58,w:64,h:3.5,radius:1.5,fill:"#7A7A88"},
+    {type:"rect",x:150,y:68,w:104,h:1,radius:0,fill:"#2A2A36"},
+    {type:"rect",x:150,y:78,w:52,h:3.5,radius:1.5,fill:"#555562"},
+    {type:"rect",x:150,y:88,w:104,h:1,radius:0,fill:"#2A2A36"},
+    {type:"rect",x:150,y:98,w:72,h:3.5,radius:1.5,fill:"#555562"},
+    // Dialogs (bottom-right of main area)
+    {type:"rect",x:278,y:44,w:128,h:68,radius:rSheet,...style("sheet")},
+    {type:"rect",x:292,y:58,w:58,h:4,radius:1.5,fill:"#8A8A9A"},
+    {type:"rect",x:292,y:68,w:92,h:3,radius:1.5,fill:"#4E4E5A"},
+    {type:"rect",x:292,y:76,w:74,h:3,radius:1.5,fill:"#4E4E5A"},
+    {type:"rect",x:346,y:91,w:46,h:12,radius:4,fill:blue}
+  ];
+  return box("flex flex-col items-center justify-center w-full py-3 bg-surface border border-border rounded-[2px] shrink-0",[
+    jsx(Canvas,{class:"w-[420px] h-[124px] shrink-0",commands})
+  ]);
 }
 function slider(range,v,change){
   const [min,max]=range;
@@ -218,8 +228,9 @@ export default function Settings(props,cx){
   const [hasBackup,setBackup]=cx.useState(null);
   const working=cx.useRef(false);
   const [expanded,expand]=cx.useState(false);
-  const header=box("flex flex-row items-center justify-between w-full h-[46px] px-[13px] border border-border rounded-[2px] bg-surface hover:bg-surface-hover cursor-pointer",[
-    box("text-sm","Tweaks"),box("text-muted text-lg",expanded?"⌄":"›")
+  const [activeCorner,setActiveCorner]=cx.useState(null);
+  const header=box("flex flex-row items-center justify-between w-full h-[46px] px-[14px] border border-border rounded-[2px] bg-surface hover:bg-surface-hover cursor-pointer",[
+    titleText("Tweaks"),box("text-muted text-lg",expanded?"⌄":"›")
   ],{onClick:()=>expand(!expanded)});
   if(!expanded)return header;
   if(!started.current){
@@ -238,10 +249,10 @@ export default function Settings(props,cx){
     let invalid="",control;
     if(!kind)control=toggle(value,next=>s.change(k,next));
     else if(Array.isArray(kind)){
+      const isCorner=k.startsWith("metrics.radius.");
       control=box("flex flex-row items-center gap-2",[
-        k.startsWith("metrics.radius.")?cornerPreview(k,value):null,
-        slider(kind,value,next=>s.change(k,k==="type.scale"?next/100:next)),
-        box("w-14 text-sm text-muted text-right",value+(k==="type.scale"?"%":" pt"))
+        slider(kind,value,next=>{if(isCorner)setActiveCorner(k);s.change(k,k==="type.scale"?next/100:next)}),
+        box("w-14 text-[13px] leading-[16px] text-muted text-right",value+(k==="type.scale"?"%":" pt"))
       ]);
     }else{
       const valid=t=>kind==="font"?t.trim().length>0&&t.length<=120:colorOK(t);
@@ -257,10 +268,11 @@ export default function Settings(props,cx){
         jsx(TextInput,{class:"w-[146px] h-8",value:String(v),placeholder:fallback,onChange:input,onSubmit:input})
       ]);
     }
-    return box("flex flex-row w-full items-center gap-3 px-3 py-2 min-h-[46px] shrink-0 "+(index?"border-t border-border":""),[
-      box("flex flex-col flex-1 min-w-0 gap-[2px]",[box("text-sm",title),help?hint(help):null,invalid?box("text-xs text-[#E87566]",invalid):null]),
+    const isCorner=k.startsWith("metrics.radius.");
+    return box("flex flex-row w-full items-center gap-3 px-[14px] py-[8px] min-h-[40px] shrink-0 "+(index?"border-t border-border":""),[
+      box("flex flex-col flex-1 min-w-0 gap-[2px]",[titleText(title),help?hint(help):null,invalid?box("text-[11px] leading-[14px] text-[#E87566]",invalid):null]),
       reset(k,dirty),control
-    ],{key:k});
+    ],isCorner?{key:k,onClick:()=>setActiveCorner(k)}:{key:k});
   }
   function profiles(){
     async function switchColors(){
@@ -274,21 +286,19 @@ export default function Settings(props,cx){
       finally{working.current=false}
     }
     return box("flex flex-col gap-2 w-full shrink-0",[
-      box("flex flex-col px-[14px] gap-[2px]",[box("font-semibold text-sm","Window color")]),
-      box("flex flex-row items-center gap-3 px-3 py-3 rounded-[2px] bg-surface border border-border w-full shrink-0",[
+      headingText("Window color"),
+      box("flex flex-row items-center gap-3 px-[14px] py-[8px] min-h-[40px] rounded-[2px] bg-surface border border-border w-full shrink-0",[
         box("flex flex-col flex-1 min-w-0 gap-[2px]",[
-          box("text-sm","Graphite sidebar"),
-          hint(hasBackup?"Restore your saved profile colors and appearance.":"Use near-black in every profile. Turns on dark mode and turns off website tinting.")
+          titleText("Graphite sidebar"),
+          hint(hasBackup?"Restore your saved profile colors and appearance.":"Use near-black in every profile, turn on dark mode, and turn off website tinting.")
         ]),
-        box("rounded-[4px] bg-surface-hover cursor-pointer text-sm px-3 py-1 shrink-0",hasBackup?"Restore colors":"Use Graphite",{onClick:switchColors})
+        box("rounded-[4px] bg-surface-hover cursor-pointer text-[13px] leading-[16px] px-3 py-1.5 shrink-0",hasBackup?"Restore colors":"Use Graphite",{onClick:switchColors})
       ])
     ]);
   }
   const section=([title,description,items])=>box("flex flex-col gap-2 w-full shrink-0",[
-    box("flex flex-col px-[14px] gap-[2px]",[
-      box("font-semibold text-sm",title),
-      description?hint(description):null
-    ]),
+    headingText(title),
+    title==="Corners"?cornersPreview(s.data,activeCorner):null,
     box("flex flex-col bg-surface border border-border rounded-[2px] w-full shrink-0",items.map(row))
   ],{key:title});
   return box("flex flex-col w-full gap-5 text-foreground shrink-0",[
