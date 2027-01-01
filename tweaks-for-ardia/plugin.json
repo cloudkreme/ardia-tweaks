@@ -1,0 +1,13 @@
+{
+  "manifest": 3,
+  "id": "tweaks-for-ardia",
+  "name": "Tweaks for Ardia",
+  "description": "Customize your theme at ardia://plugin/tweaks-for-ardia/settings",
+  "version": "2.0.0",
+  "capabilities": { "chrome": true, "uiOverrides": true, "fs": true },
+  "contributes": {
+    "slots": [
+      { "slot": "page.root", "key": "tweaks-for-ardia/settings", "mode": "replace", "view": "settings.js" }
+    ]
+  }
+}
