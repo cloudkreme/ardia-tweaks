@@ -1,4 +1,4 @@
-// Tweaks for Ardia 1.1.0
+// Tweaks for Ardia 1.1.1
 import {jsx} from "ardia/ui";
 import {Canvas,TextInput} from "ardia/widgets";
 import {call} from "ardia/browser";
@@ -6,32 +6,39 @@ import * as fs from "ardia/fs";
 // A reset restores the value from the beginning of this visit.
 export const groups = [
   ["Size and text", "", [
-    ["type.family","Interface font","Doesn’t change website fonts.","font","Inter"],
-    ["type.scale","Text size","Scales text in menus, tabs and settings.",[85,130],100],
+    ["type.family","Interface font","Font used in menus, tabs, and settings. Websites keep their own fonts.","font","Inter"],
+    ["type.scale","Text size","Scales text across menus, tabs, and settings.",[85,130],100],
   ]],
   ["Tabs","",[
-    ["metrics.rowHeight","Tab height","Applies to tabs below the pinned section.",[24,56],34],
-    ["metrics.rowGap","Space between tabs","",[0,12],3]
+    ["metrics.rowHeight","Tab height","Vertical size of each tab below the pinned section.",[24,56],34],
+    ["metrics.rowGap","Space between tabs","Vertical gap separating tabs in the sidebar.",[0,12],3]
   ]],
   ["Sidebar","",[
-    ["hide.navButtons","Show Back, Forward and Reload"],
-    ["hide.addressField","Show address bar","Press Ctrl+L even when hidden."],
-    ["hide.pinned","Show pinned tabs"],
-    ["hide.newTab","Show New Tab button","You can still open a tab with Ctrl+T."],
-    ["hide.downloads","Show Downloads button"],
+    ["hide.navButtons","Show Back, Forward and Reload","Navigation controls at the top of the sidebar."],
+    ["hide.addressField","Show address bar","URL bar in the sidebar. Press Ctrl+L even when hidden."],
+    ["hide.pinned","Show pinned tabs","Pinned tabs and Top Apps section. Your pins stay saved."],
+    ["hide.newTab","Show New Tab button","Plus button below your tabs. Press Ctrl+T even when hidden."],
+    ["hide.downloads","Show Downloads button","Quick access to recent downloads at the bottom of the sidebar."],
 
   ]],
-  ["Corners","Set a corner to 0 pt to make it square.",[
-    ["pinned","Pinned tiles",24,10],["tile","Buttons and fields",24,8],
-    ["control","Badges",12,4],["toolbar","Toolbar",24,8],
-    ["panel","Cards",28,12],["sheet","Dialogs",32,16]
-  ].map(([k,label,max,d])=>["metrics.radius."+k,label,"",[0,max],d])],
+  ["Corners","Roundness of browser elements. Set to 0 pt for sharp corners.",[
+    ["pinned","Pinned tiles","Square tiles for pinned Top Apps at the top of the sidebar.",24,10],
+    ["tile","Buttons and fields","Address bar, search boxes, and clickable buttons.",24,8],
+    ["control","Badges","Small tags, unread counters, and keyboard shortcut badges.",12,4],
+    ["toolbar","Toolbar","Top toolbar and floating address bar container.",24,8],
+    ["panel","Cards","Settings cards, pop-up menus, and command bar panel.",28,12],
+    ["sheet","Dialogs","Pop-up sheets, prompts, and confirmation dialogs.",32,16]
+  ].map(([k,label,help,max,d])=>["metrics.radius."+k,label,help,[0,max],d])],
   ["Dark theme colors","Use #RRGGBB for solid colors or #RRGGBBAA to include opacity.",[
-    ["panel","Panel background","#0B0B10"],["card","Card background","#111117"],
-    ["popoverFill","Menu background","#111117"],["tabSelected","Selected tab","#E4E3FF18"],
-    ["tabHover","Tab on hover","#E4E3FF0F"],["textPrimary","Main text","#F0EFF9"],
-    ["textTab","Tab text","#E1E0EF"],["icon","Icons","#C2C1D2"]
-  ].map(([k,label,d])=>["dark."+k,label,k==="panel"?"For the sidebar, see Window color.":"","color",d])]
+    ["panel","Panel background","Main background behind panels. For the sidebar, use Window color above.","#0B0B10"],
+    ["card","Card background","Grouped setting cards and raised surfaces.","#111117"],
+    ["popoverFill","Menu background","Context menus, dropdowns, and popovers.","#111117"],
+    ["tabSelected","Selected tab","Highlight fill behind the active tab.","#E4E3FF18"],
+    ["tabHover","Tab on hover","Subtle highlight when pointing at a tab.","#E4E3FF0F"],
+    ["textPrimary","Main text","Headings, labels, and primary UI text.","#F0EFF9"],
+    ["textTab","Tab text","Page titles shown on sidebar tabs.","#E1E0EF"],
+    ["icon","Icons","Sidebar, toolbar, and menu icons.","#C2C1D2"]
+  ].map(([k,label,help,d])=>["dark."+k,label,help,"color",d])]
 ];
 export const rows=groups.flatMap(g=>g[2]);
 export const fileIndex=k=>k.startsWith("settings.")?0:1;
@@ -143,6 +150,51 @@ async function setGraphite(s,restore){
 const box=(style,children,props={})=>jsx("div",{class:style,children,...props});
 const hint=s=>box("text-xs text-muted",s);
 const blue="#0A84FF";
+function cornerPreview(k,v){
+  const part=k.slice(15);
+  const fill="#88889033",stroke="#A0A0B088",inner="#C2C1D277";
+  const r=(scale,cap)=>Math.min(cap,Math.max(0,Math.round(v*scale)));
+  let commands;
+  if(part==="pinned"){
+    const rad=r(0.45,7);
+    commands=[
+      {type:"rect",x:2,y:5,w:15,h:15,radius:rad,fill,stroke,width:1},
+      {type:"rect",x:21,y:5,w:15,h:15,radius:rad,fill,stroke,width:1},
+      {type:"circle",cx:9.5,cy:12.5,r:2.5,fill:inner},
+      {type:"circle",cx:28.5,cy:12.5,r:2.5,fill:inner}
+    ];
+  }else if(part==="tile"){
+    commands=[
+      {type:"rect",x:2,y:5,w:34,h:15,radius:r(0.45,7.5),fill,stroke,width:1},
+      {type:"rect",x:7,y:11,w:14,h:3,radius:1.5,fill:inner}
+    ];
+  }else if(part==="control"){
+    commands=[
+      {type:"rect",x:6,y:6,w:26,h:13,radius:r(0.6,6.5),fill:"#0A84FF33",stroke:"#0A84FF99",width:1},
+      {type:"rect",x:12,y:11,w:14,h:3,radius:1.5,fill:"#FFFFFFAA"}
+    ];
+  }else if(part==="toolbar"){
+    commands=[
+      {type:"rect",x:1,y:6,w:36,h:13,radius:r(0.45,6.5),fill,stroke,width:1},
+      {type:"circle",cx:7,cy:12.5,r:2,fill:inner},
+      {type:"circle",cx:13,cy:12.5,r:2,fill:inner},
+      {type:"rect",x:18,y:10.5,w:14,h:4,radius:2,fill:"#88889044"}
+    ];
+  }else if(part==="panel"){
+    commands=[
+      {type:"rect",x:3,y:2,w:32,h:21,radius:r(0.4,9),fill,stroke,width:1},
+      {type:"rect",x:7,y:9,w:24,h:1,radius:0,fill:"#88889055"},
+      {type:"rect",x:7,y:15,w:24,h:1,radius:0,fill:"#88889055"}
+    ];
+  }else{
+    commands=[
+      {type:"rect",x:3,y:2,w:32,h:21,radius:r(0.35,10),fill,stroke,width:1},
+      {type:"rect",x:8,y:7,w:16,h:2.5,radius:1,fill:inner},
+      {type:"rect",x:21,y:15,w:10,h:4.5,radius:2,fill:blue}
+    ];
+  }
+  return jsx(Canvas,{class:"w-[38px] h-[25px] shrink-0",commands});
+}
 function slider(range,v,change){
   const [min,max]=range;
   const x=9+144*Math.min(1,Math.max(0,(v-min)/(max-min)));
@@ -187,6 +239,7 @@ export default function Settings(props,cx){
     if(!kind)control=toggle(value,next=>s.change(k,next));
     else if(Array.isArray(kind)){
       control=box("flex flex-row items-center gap-2",[
+        k.startsWith("metrics.radius.")?cornerPreview(k,value):null,
         slider(kind,value,next=>s.change(k,k==="type.scale"?next/100:next)),
         box("w-14 text-sm text-muted text-right",value+(k==="type.scale"?"%":" pt"))
       ]);
@@ -205,7 +258,7 @@ export default function Settings(props,cx){
       ]);
     }
     return box("flex flex-row w-full items-center gap-3 px-3 py-2 min-h-[46px] shrink-0 "+(index?"border-t border-border":""),[
-      box("flex flex-col flex-1 min-w-0 gap-1",[box("text-sm",title),help?hint(help):null,invalid?box("text-xs text-[#E87566]",invalid):null]),
+      box("flex flex-col flex-1 min-w-0 gap-[2px]",[box("text-sm",title),help?hint(help):null,invalid?box("text-xs text-[#E87566]",invalid):null]),
       reset(k,dirty),control
     ],{key:k});
   }
@@ -221,19 +274,21 @@ export default function Settings(props,cx){
       finally{working.current=false}
     }
     return box("flex flex-col gap-2 w-full shrink-0",[
-      box("font-semibold text-sm px-[14px]","Window color"),
+      box("flex flex-col px-[14px] gap-[2px]",[box("font-semibold text-sm","Window color")]),
       box("flex flex-row items-center gap-3 px-3 py-3 rounded-[2px] bg-surface border border-border w-full shrink-0",[
-        box("flex flex-col flex-1 min-w-0 gap-1",[
+        box("flex flex-col flex-1 min-w-0 gap-[2px]",[
           box("text-sm","Graphite sidebar"),
-          hint(hasBackup?"Restore your saved profile colors and appearance.":"Use near-black in every profile."),
-          hasBackup?null:hint("Turns on dark mode and turns off website tinting.")
+          hint(hasBackup?"Restore your saved profile colors and appearance.":"Use near-black in every profile. Turns on dark mode and turns off website tinting.")
         ]),
         box("rounded-[4px] bg-surface-hover cursor-pointer text-sm px-3 py-1 shrink-0",hasBackup?"Restore colors":"Use Graphite",{onClick:switchColors})
       ])
     ]);
   }
   const section=([title,description,items])=>box("flex flex-col gap-2 w-full shrink-0",[
-    box("font-semibold text-sm px-[14px]",title),description?hint(description):null,
+    box("flex flex-col px-[14px] gap-[2px]",[
+      box("font-semibold text-sm",title),
+      description?hint(description):null
+    ]),
     box("flex flex-col bg-surface border border-border rounded-[2px] w-full shrink-0",items.map(row))
   ],{key:title});
   return box("flex flex-col w-full gap-5 text-foreground shrink-0",[
