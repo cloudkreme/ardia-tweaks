@@ -17,7 +17,7 @@ let msg;
 const open=()=>connect(fs,m=>{msg=m});
 const s=await open();
 assert.deepEqual(original,files);
-assert.equal(rows.length,23);
+assert.equal(rows.length,27);
 for(const key of ["settings.sidebarTextSize","metrics.radius.row","hide.profile"])assert(!rows.some(r=>r[0]===key));
 for(const spec of rows){
  const [k,,,kind]=spec;
@@ -40,7 +40,7 @@ assert(old.failed);assert.equal(JSON.parse(files[theme]).type.family,"Inter");
 const blocked=await open();fs.rename=async()=>{throw Error("blocked")};
 blocked.change("settings.sidebarTextSize",17);await blocked.flush();
 assert(blocked.failed);assert.equal(JSON.parse(files[cfg]).settings.sidebarTextSize,12);
-console.log("23 controls, reset, backups, external changes, failed write and route passed.");
+console.log("27 controls, reset, backups, external changes, failed write and route passed.");
 
 const io={...fs,paths:()=>({configDir:"dir",pluginDir:"plugin"}),exists:async p=>p in files,remove:async p=>delete files[p],rename:async(a,b)=>{files[b]=files[a];delete files[a]}};
 files[cfg]=original[cfg];files[theme]=original[theme];
@@ -54,9 +54,12 @@ async function call(method,p){
  row.theme=p.theme;return row;
 }
 const toggle=Function("fs","call","field",source.slice(source.indexOf("const backup="),source.indexOf("const box="))+";return setGraphite")(io,call,field);
-await toggle(fresh,false);
+await toggle(fresh,false,0);
 assert(profiles.every(p=>p.theme.stops[0].color.b<0.1));
 assert.equal(JSON.parse(files[theme]).layout.spaceTint,"full");
+await toggle(fresh,false,25);
+assert(profiles[0].theme.stops[0].color.b>0.2 && profiles[0].theme.stops[0].color.b<0.3);
+assert(profiles[1].theme.stops[0].color.b<0.1);
 await toggle(fresh,true);
 assert.equal(JSON.stringify(profiles),before);
 assert.equal(JSON.parse(files[theme]).layout.spaceTint,undefined);
@@ -67,14 +70,14 @@ files["plugin/settings.js"]=source;
 files["plugin/updates.js"]=loader;
 let restricted=true;
 async function request(url){
- const future=structuredClone(manifest);future.version="1.1.3";
+ const future=structuredClone(manifest);future.version="1.2.1";
  if(restricted)future.capabilities.process=true;
- const body=url.endsWith("/latest")?'{"tag_name":"v1.1.3"}':url.includes("/commits/")?JSON.stringify({sha:"a".repeat(40)}):url.includes("plugin.json")?JSON.stringify(future):url.includes("updates.js")?loader:source.replace("1.1.2","1.1.3");
+ const body=url.endsWith("/latest")?'{"tag_name":"v1.2.1"}':url.includes("/commits/")?JSON.stringify({sha:"a".repeat(40)}):url.includes("plugin.json")?JSON.stringify(future):url.includes("updates.js")?loader:source.replace("1.2.0","1.2.1");
  return {status:200,body};
 }
 const check=run(io,request);
 await check();assert.equal(files["plugin/settings.js"],source);
 restricted=false;delete files["last-update-check.txt"];
-await check();assert(files["plugin/settings.js"].startsWith("// Tweaks for Ardia 1.1.3"));
+await check();assert(files["plugin/settings.js"].startsWith("// Tweaks for Ardia 1.2.1"));
 assert.equal(files["previous-settings.bak"],source);
 console.log("Mocked profile restore, permission guard and automatic update passed.");

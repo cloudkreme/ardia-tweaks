@@ -1,4 +1,4 @@
-// Tweaks for Ardia 1.1.2
+// Tweaks for Ardia 1.2.0
 import {jsx} from "ardia/ui";
 import {Canvas,TextInput} from "ardia/widgets";
 import {call} from "ardia/browser";
@@ -8,6 +8,10 @@ export const groups = [
   ["Size and text", "", [
     ["type.family","Interface font","Websites keep their own fonts.","font","Inter"],
     ["type.scale","Text size","",[85,130],100],
+    ["type.sizes.title","Input and headings","Command palette input and section titles.",[11,24],15],
+    ["type.sizes.body","Main text","Command palette results and primary labels.",[10,21],13],
+    ["type.sizes.small","Secondary text","URLs and secondary labels.",[9,19],12],
+    ["type.sizes.caption","Caption text","Small descriptions and metadata.",[8,18],11],
   ]],
   ["Tabs","",[
     ["metrics.rowHeight","Tab height","",[24,56],34],
@@ -122,17 +126,36 @@ export async function connect(fs,signal){
 
 
 const backup="graphite-profiles.json";
+const baseColor={r:11/255,g:11/255,b:16/255};
 const graphite={mode:"dark",angle:315,intensity:1,grain:0,texture:"grain",translucency:0,
-  stops:[{x:0.5,y:0.5,color:{r:11/255,g:11/255,b:16/255,a:1}}]};
-async function setGraphite(s,restore){
+  stops:[{x:0.5,y:0.5,color:{...baseColor,a:1}}]};
+function tintedLook(theme,tint){
+  const t=Math.min(0.4,Math.max(0,(Number(tint)||0)/100));
+  if(t<=0||!theme?.stops?.length)return graphite;
+  return {mode:"dark",angle:typeof theme.angle==="number"?theme.angle:315,intensity:1,grain:0,texture:"grain",translucency:0,
+    stops:theme.stops.map(st=>{
+      const c=st?.color||baseColor;
+      return {x:st.x??0.5,y:st.y??0.5,color:{
+        r:baseColor.r+(c.r-baseColor.r)*t,
+        g:baseColor.g+(c.g-baseColor.g)*t,
+        b:baseColor.b+(c.b-baseColor.b)*t,a:1
+      }};
+    })};
+}
+async function setGraphite(s,restore,tint=0){
   const profiles=await call("profiles.list",{});
   if(!Array.isArray(profiles)||!profiles.length||profiles.some(p=>!p.id||!("theme" in p)))throw Error("Unable to read profile colors.");
   const keys=["settings.appearance","settings.spacesFollowAppearance","settings.extendWebsiteColor","layout.spaceTint"];
   let saved;
-  if(restore)saved=JSON.parse(await fs.readText(backup));
-  else{
-    if(await fs.exists(backup))throw Error("Reopen Tweaks to restore the previous colors first.");
-    saved={profiles:profiles.map(({id,theme})=>({id,theme})),values:keys.map(k=>({v:field(s.data,k)}))};
+  const exists=await fs.exists(backup);
+  if(restore){
+    saved=JSON.parse(await fs.readText(backup));
+  }else if(exists){
+    saved=JSON.parse(await fs.readText(backup));
+    saved.tint=tint;
+    await fs.writeText(backup,JSON.stringify(saved),{});
+  }else{
+    saved={profiles:profiles.map(({id,theme})=>({id,theme})),values:keys.map(k=>({v:field(s.data,k)})),tint};
     await fs.writeText(backup,JSON.stringify(saved),{});
   }
   const values=["dark",true,false,"full"];
@@ -141,16 +164,17 @@ async function setGraphite(s,restore){
   if(s.failed)throw Error("Could not save the theme. Reopen Tweaks and restore your colors.");
   for(const p of saved.profiles){
     if(!profiles.some(x=>x.id===p.id))continue;
-    const result=await call("profiles.setLook",{profile:p.id,theme:restore?p.theme:graphite});
-    if(!restore&&(!result?.theme?.stops?.length||result.theme.stops[0].color.b>0.12))
+    const look=restore?p.theme:tintedLook(p.theme,tint);
+    const result=await call("profiles.setLook",{profile:p.id,theme:look});
+    if(!restore&&!result?.theme?.stops?.length)
       throw Error("Ardia did not confirm the sidebar color. Use Restore colors to undo.");
   }
   if(restore)await fs.remove(backup,{});
 }
 const box=(style,children,props={})=>jsx("div",{class:style,children,...props});
-const titleText=s=>box("text-[13px] leading-[16px]",s);
-const headingText=s=>box("font-semibold text-[13px] leading-[16px] px-[14px]",s);
-const hint=s=>box("text-[11px] leading-[14px] text-muted",s);
+const titleText=s=>box("text-sm leading-[18px]",s);
+const headingText=s=>box("font-semibold text-sm leading-[18px] px-[14px]",s);
+const hint=s=>box("text-xs leading-[15px] text-muted",s);
 const blue="#0A84FF";
 function cornersPreview(data,active){
   const val=(part,d)=>display(data,["metrics.radius."+part,"","",[0,32],d]);
@@ -226,7 +250,8 @@ export default function Settings(props,cx){
   const [status,update]=cx.useState({text:"Loading settings…"});
   const signal=text=>update({text});
   const [hasBackup,setBackup]=cx.useState(null);
-  const working=cx.useRef(false);
+  const [tint,setTint]=cx.useState(15);
+  const working=cx.useRef(false),tintTimer=cx.useRef(null);
   const [expanded,expand]=cx.useState(false);
   const [activeCorner,setActiveCorner]=cx.useState(null);
   const header=box("flex flex-row items-center justify-between w-full h-[46px] px-[14px] border border-border rounded-[2px] bg-surface hover:bg-surface-hover cursor-pointer",[
@@ -235,7 +260,9 @@ export default function Settings(props,cx){
   if(!expanded)return header;
   if(!started.current){
     started.current=true;
-    Promise.all([connect(fs,signal),fs.exists(backup)]).then(([s,exists])=>{setBackup(exists);state.current=s;signal("")}).catch(e=>signal(String(e.message||e)));
+    Promise.all([connect(fs,signal),fs.exists(backup).then(async exists=>exists?JSON.parse(await fs.readText(backup)):null)])
+      .then(([s,saved])=>{setBackup(!!saved);if(saved&&typeof saved.tint==="number")setTint(saved.tint);state.current=s;signal("")})
+      .catch(e=>signal(String(e.message||e)));
   }
   const s=state.current;
   const refresh=()=>update(prev=>({text:prev.text}));
@@ -252,7 +279,7 @@ export default function Settings(props,cx){
       const isCorner=k.startsWith("metrics.radius.");
       control=box("flex flex-row items-center gap-2",[
         slider(kind,value,next=>{if(isCorner)setActiveCorner(k);s.change(k,k==="type.scale"?next/100:next)}),
-        box("w-14 text-[13px] leading-[16px] text-muted text-right",value+(k==="type.scale"?"%":" pt"))
+        box("w-14 text-sm leading-[18px] text-muted text-right",value+(k==="type.scale"?"%":" pt"))
       ]);
     }else{
       const valid=t=>kind==="font"?t.trim().length>0&&t.length<=120:colorOK(t);
@@ -270,29 +297,47 @@ export default function Settings(props,cx){
     }
     const isCorner=k.startsWith("metrics.radius.");
     return box("flex flex-row w-full items-center gap-3 px-[14px] py-[8px] min-h-[40px] shrink-0 "+(index?"border-t border-border":""),[
-      box("flex flex-col flex-1 min-w-0 gap-[2px]",[titleText(title),help?hint(help):null,invalid?box("text-[11px] leading-[14px] text-[#E87566]",invalid):null]),
+      box("flex flex-col flex-1 min-w-0 gap-[2px]",[titleText(title),help?hint(help):null,invalid?box("text-xs leading-[15px] text-[#E87566]",invalid):null]),
       reset(k,dirty),control
     ],isCorner?{key:k,onClick:()=>setActiveCorner(k)}:{key:k});
   }
   function profiles(){
-    async function switchColors(){
+    async function switchColors(restore,nextTint){
       if(working.current||s.failed)return;
       working.current=true;
       signal("Updating profile colors…");
       try{
-        await setGraphite(s,hasBackup);
-        setBackup(!hasBackup);signal("");
+        await setGraphite(s,restore,nextTint);
+        setBackup(!restore);signal("");
       }catch(e){setBackup(await fs.exists(backup));signal(String(e.message||e))}
       finally{working.current=false}
     }
+    function changeTint(next){
+      setTint(next);
+      if(!hasBackup)return;
+      clearTimeout(tintTimer.current);
+      tintTimer.current=setTimeout(()=>switchColors(false,next),220);
+    }
     return box("flex flex-col gap-2 w-full shrink-0",[
       headingText("Window color"),
-      box("flex flex-row items-center gap-3 px-[14px] py-[8px] min-h-[40px] rounded-[2px] bg-surface border border-border w-full shrink-0",[
-        box("flex flex-col flex-1 min-w-0 gap-[2px]",[
-          titleText("Graphite sidebar"),
-          hint(hasBackup?"Restore your saved profile colors and appearance.":"Use near-black in every profile, turn on dark mode, and turn off website tinting.")
+      box("flex flex-col bg-surface border border-border rounded-[2px] w-full shrink-0",[
+        box("flex flex-row items-center gap-3 px-[14px] py-[8px] min-h-[40px] w-full shrink-0",[
+          box("flex flex-col flex-1 min-w-0 gap-[2px]",[
+            titleText("Graphite sidebar"),
+            hint(hasBackup?"Restore your saved profile colors and appearance.":"Darken every profile, turn on dark mode, and turn off website tinting.")
+          ]),
+          box("rounded-[4px] bg-surface-hover cursor-pointer text-sm leading-[18px] px-3 py-1.5 shrink-0",hasBackup?"Restore colors":"Use Graphite",{onClick:()=>switchColors(hasBackup,tint)})
         ]),
-        box("rounded-[4px] bg-surface-hover cursor-pointer text-[13px] leading-[16px] px-3 py-1.5 shrink-0",hasBackup?"Restore colors":"Use Graphite",{onClick:switchColors})
+        box("flex flex-row items-center gap-3 px-[14px] py-[8px] min-h-[40px] border-t border-border w-full shrink-0",[
+          box("flex flex-col flex-1 min-w-0 gap-[2px]",[
+            titleText("Profile tint"),
+            hint("Keep a subtle darkened tint of each profile's original color.")
+          ]),
+          box("flex flex-row items-center gap-2",[
+            slider([0,40],tint,changeTint),
+            box("w-14 text-sm leading-[18px] text-muted text-right",tint+"%")
+          ])
+        ])
       ])
     ]);
   }
