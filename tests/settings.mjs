@@ -5,8 +5,8 @@ const manifest=JSON.parse(readFileSync(new URL("../tweaks-for-ardia/plugin.json"
 assert.equal(manifest.contributes.slots.length,1);
 assert.equal(manifest.contributes.slots[0].key,"tweaks-for-ardia/settings");
 assert.equal(manifest.contributes.slots[0].slot,"page.root");
-const cfg="dir/config.json",theme="dir/themes/ink.json";
-const files={[cfg]:JSON.stringify({theme:"ink",settings:{sidebarTextSize:12,compactToolbar:true}}),
+const cfg="dir/config.json",theme="dir/themes/graphite-night.json";
+const files={[cfg]:JSON.stringify({theme:"graphite-night",settings:{sidebarTextSize:12,compactToolbar:true}}),
  [theme]:JSON.stringify({dark:{card:"#111117"},layout:{hide:["sidebarButton"]},type:{family:"Inter"}})};
 const original={...files};
 const fs={paths:()=>({configDir:"dir"}),readText:async k=>files[k],

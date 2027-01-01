@@ -1,0 +1,28 @@
+{
+  "type": { "family": "Inter", "scale": 1 },
+  "metrics": {
+    "rowHeight": 34,
+    "rowGap": 3,
+    "radius": {
+      "row": 2,
+      "pinned": 2,
+      "tile": 4,
+      "control": 2,
+      "toolbar": 2,
+      "panel": 2,
+      "sheet": 2
+    }
+  },
+  "layout": { "hide": [] },
+  "dark": {
+    "panel": "#0B0B10",
+    "card": "#111117",
+    "popoverFill": "#111117",
+    "tabSelected": "#E4E3FF18",
+    "tabHover": "#E4E3FF0F",
+    "textPrimary": "#F0EFF9",
+    "textTab": "#E1E0EF",
+    "icon": "#C2C1D2"
+  }
+}
+
