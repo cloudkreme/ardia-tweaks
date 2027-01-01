@@ -6,6 +6,17 @@ A native settings page for fonts, tab spacing, sidebar buttons, corners, and dar
 
 > **Entirely vibecoded and unmaintained.** Tested on my own Windows PC only, with Ardia 0.2.54-nightly.2 (build 15001, x64). I checked the installer in an isolated profile and ran automated tests. I haven’t verified the full UI. Unofficial and subject to breakage.
 
+## What's in it
+
+| Section | What you can change |
+| --- | --- |
+| **Text size and font** | Pick a browser font, scale the interface text, and adjust sidebar text separately. Websites keep their own fonts. |
+| **Tab spacing** | Change the height of each tab and the gap between tabs below the pinned section. |
+| **Show in the sidebar** | Hide individual buttons or the entire pinned section without losing your pins. |
+| **Corner radius** | Give tabs, tiles, controls, menus, and dialogs different corner sizes. |
+| **Dark theme colors** | Adjust backgrounds, tab highlights, text, and icons. |
+| **Dark mode across profiles** | Use dark mode everywhere and stop websites from tinting the toolbar. Profiles keep their own accent colors. |
+
 ## Install
 
 1. Enable **Command Line** in Ardia under **Settings → Plugins**.
