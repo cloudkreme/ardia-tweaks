@@ -1,4 +1,4 @@
-// Tweaks for Ardia 1.2.0
+// Tweaks for Ardia 1.2.1
 import {jsx} from "ardia/ui";
 import {Canvas,TextInput} from "ardia/widgets";
 import {call} from "ardia/browser";
@@ -127,13 +127,17 @@ export async function connect(fs,signal){
 
 const backup="graphite-profiles.json";
 const baseColor={r:11/255,g:11/255,b:16/255};
+const presets={plum:0xC07A98,blue:0x4691C3,purple:0x7873AF,pink:0xD37B8B,red:0xC1575C,orange:0xD87249,yellow:0xE3AC38,green:0x3EB489,neutral:0x8E8E93};
+const presetRgb=name=>{const h=presets[name];return h==null?null:{r:((h>>16)&255)/255,g:((h>>8)&255)/255,b:(h&255)/255}};
 const graphite={mode:"dark",angle:315,intensity:1,grain:0,texture:"grain",translucency:0,
   stops:[{x:0.5,y:0.5,color:{...baseColor,a:1}}]};
-function tintedLook(theme,tint){
+function tintedLook(theme,color,tint){
   const t=Math.min(0.4,Math.max(0,(Number(tint)||0)/100));
-  if(t<=0||!theme?.stops?.length)return graphite;
-  return {mode:"dark",angle:typeof theme.angle==="number"?theme.angle:315,intensity:1,grain:0,texture:"grain",translucency:0,
-    stops:theme.stops.map(st=>{
+  if(t<=0)return graphite;
+  const stops=theme?.stops?.length?theme.stops:(presetRgb(color)?[{x:0.5,y:0.5,color:presetRgb(color)}]:null);
+  if(!stops)return graphite;
+  return {mode:"dark",angle:typeof theme?.angle==="number"?theme.angle:315,intensity:1,grain:0,texture:"grain",translucency:0,
+    stops:stops.map(st=>{
       const c=st?.color||baseColor;
       return {x:st.x??0.5,y:st.y??0.5,color:{
         r:baseColor.r+(c.r-baseColor.r)*t,
@@ -152,10 +156,15 @@ async function setGraphite(s,restore,tint=0){
     saved=JSON.parse(await fs.readText(backup));
   }else if(exists){
     saved=JSON.parse(await fs.readText(backup));
+    for(const live of profiles){
+      const entry=saved.profiles.find(x=>x.id===live.id);
+      if(!entry)saved.profiles.push({id:live.id,theme:live.theme,color:live.color});
+      else if(!entry.color&&live.color)entry.color=live.color;
+    }
     saved.tint=tint;
     await fs.writeText(backup,JSON.stringify(saved),{});
   }else{
-    saved={profiles:profiles.map(({id,theme})=>({id,theme})),values:keys.map(k=>({v:field(s.data,k)})),tint};
+    saved={profiles:profiles.map(({id,theme,color})=>({id,theme,color})),values:keys.map(k=>({v:field(s.data,k)})),tint};
     await fs.writeText(backup,JSON.stringify(saved),{});
   }
   const values=["dark",true,false,"full"];
@@ -163,8 +172,9 @@ async function setGraphite(s,restore,tint=0){
   await s.flush();
   if(s.failed)throw Error("Could not save the theme. Reopen Tweaks and restore your colors.");
   for(const p of saved.profiles){
-    if(!profiles.some(x=>x.id===p.id))continue;
-    const look=restore?p.theme:tintedLook(p.theme,tint);
+    const live=profiles.find(x=>x.id===p.id);
+    if(!live)continue;
+    const look=restore?p.theme:tintedLook(p.theme,p.color||live.color,tint);
     const result=await call("profiles.setLook",{profile:p.id,theme:look});
     if(!restore&&!result?.theme?.stops?.length)
       throw Error("Ardia did not confirm the sidebar color. Use Restore colors to undo.");

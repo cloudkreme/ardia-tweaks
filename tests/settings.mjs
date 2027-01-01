@@ -45,7 +45,7 @@ console.log("27 controls, reset, backups, external changes, failed write and rou
 const io={...fs,paths:()=>({configDir:"dir",pluginDir:"plugin"}),exists:async p=>p in files,remove:async p=>delete files[p],rename:async(a,b)=>{files[b]=files[a];delete files[a]}};
 files[cfg]=original[cfg];files[theme]=original[theme];
 const fresh=await connect(io,()=>{});
-const profiles=[{id:"one",theme:{stops:[{color:{b:.8}}]}},{id:"two",theme:null}];
+const profiles=[{id:"one",color:"blue",theme:{stops:[{color:{r:0.2,g:0.4,b:.8}}]}},{id:"two",color:"green",theme:null}];
 const before=JSON.stringify(profiles);
 async function call(method,p){
  if(method==="profiles.list")return profiles;
@@ -59,9 +59,13 @@ assert(profiles.every(p=>p.theme.stops[0].color.b<0.1));
 assert.equal(JSON.parse(files[theme]).layout.spaceTint,"full");
 await toggle(fresh,false,25);
 assert(profiles[0].theme.stops[0].color.b>0.2 && profiles[0].theme.stops[0].color.b<0.3);
-assert(profiles[1].theme.stops[0].color.b<0.1);
+assert(profiles[1].theme.stops[0].color.g>0.18 && profiles[1].theme.stops[0].color.g<0.25);
+profiles.push({id:"three",color:"orange",theme:null});
+await toggle(fresh,false,25);
+assert(profiles[2].theme.stops[0].color.r>0.2 && profiles[2].theme.stops[0].color.r<0.3);
 await toggle(fresh,true);
-assert.equal(JSON.stringify(profiles),before);
+assert.equal(JSON.stringify(profiles.slice(0,2)),before);
+assert.equal(profiles[2].theme,null);
 assert.equal(JSON.parse(files[theme]).layout.spaceTint,undefined);
 const loader=readFileSync(new URL("../tweaks-for-ardia/updates.js",import.meta.url),"utf8");
 const run=Function("fs","request",loader.slice(loader.indexOf("const api="),loader.lastIndexOf("\ncheck();"))+";return check");
@@ -70,14 +74,14 @@ files["plugin/settings.js"]=source;
 files["plugin/updates.js"]=loader;
 let restricted=true;
 async function request(url){
- const future=structuredClone(manifest);future.version="1.2.1";
+ const future=structuredClone(manifest);future.version="1.2.2";
  if(restricted)future.capabilities.process=true;
- const body=url.endsWith("/latest")?'{"tag_name":"v1.2.1"}':url.includes("/commits/")?JSON.stringify({sha:"a".repeat(40)}):url.includes("plugin.json")?JSON.stringify(future):url.includes("updates.js")?loader:source.replace("1.2.0","1.2.1");
+ const body=url.endsWith("/latest")?'{"tag_name":"v1.2.2"}':url.includes("/commits/")?JSON.stringify({sha:"a".repeat(40)}):url.includes("plugin.json")?JSON.stringify(future):url.includes("updates.js")?loader:source.replace("1.2.1","1.2.2");
  return {status:200,body};
 }
 const check=run(io,request);
 await check();assert.equal(files["plugin/settings.js"],source);
 restricted=false;delete files["last-update-check.txt"];
-await check();assert(files["plugin/settings.js"].startsWith("// Tweaks for Ardia 1.2.1"));
+await check();assert(files["plugin/settings.js"].startsWith("// Tweaks for Ardia 1.2.2"));
 assert.equal(files["previous-settings.bak"],source);
 console.log("Mocked profile restore, permission guard and automatic update passed.");
