@@ -33,8 +33,6 @@ if exist "%prev%" (
 if not exist "%root%\config.json" echo {}>"%root%\config.json"
 "%cli%" theme use graphite-night || goto error
 "%cli%" config set appearance dark || goto error
-"%cli%" config get sidebarTextSize >nul 2>&1
-if errorlevel 1 "%cli%" config set sidebarTextSize 12 || goto error
 echo Graphite Night selected. Approve Tweaks for Ardia in Settings - Plugins.
 echo Open Settings - Appearance - Tweaks.
 "%cli%" plugins enable tweaks-for-ardia

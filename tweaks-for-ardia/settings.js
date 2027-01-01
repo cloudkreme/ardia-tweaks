@@ -8,7 +8,6 @@ export const groups = [
   ["Size and text", "", [
     ["type.family","Interface font","Doesn’t change website fonts.","font","Inter"],
     ["type.scale","Text size","Scales text in menus, tabs and settings.",[85,130],100],
-    ["settings.sidebarTextSize","Sidebar text size","",[11,20],13]
   ]],
   ["Tabs","",[
     ["metrics.rowHeight","Tab height","Applies to tabs below the pinned section.",[24,56],34],
@@ -20,12 +19,12 @@ export const groups = [
     ["hide.pinned","Show pinned tabs"],
     ["hide.newTab","Show New Tab button","You can still open a tab with Ctrl+T."],
     ["hide.downloads","Show Downloads button"],
-    ["hide.profile","Show profile switcher"]
+
   ]],
   ["Corners","Set a corner to 0 pt to make it square.",[
-    ["row","Sidebar tabs",24,10],["pinned","Pinned tabs",24,10],["tile","App tiles",24,8],
-    ["control","Buttons and fields",12,4],["toolbar","Toolbar",24,8],
-    ["panel","Menus and panels",28,12],["sheet","Dialogs",32,16]
+    ["pinned","Pinned tiles",24,10],["tile","Buttons and fields",24,8],
+    ["control","Badges",12,4],["toolbar","Toolbar",24,8],
+    ["panel","Cards",28,12],["sheet","Dialogs",32,16]
   ].map(([k,label,max,d])=>["metrics.radius."+k,label,"",[0,max],d])],
   ["Dark theme colors","Use #RRGGBB for solid colors or #RRGGBBAA to include opacity.",[
     ["panel","Panel background","#0B0B10"],["card","Card background","#111117"],
@@ -45,7 +44,6 @@ export function display(data,[k,,,opt,d]){
   const v=field(data,k);
   if(v==null)return d;
   if(k==="type.scale")return Math.round(v*100);
-  if(k==="settings.sidebarTextSize")return ({default:13,large:15,larger:17})[v]??v;
   return v;
 }
 export const colorOK=v=>/^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(v);

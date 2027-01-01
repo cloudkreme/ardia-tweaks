@@ -10,10 +10,10 @@ A section in **Settings → Appearance** for fonts, tab spacing, sidebar buttons
 
 | Section | What you can change |
 | --- | --- |
-| **Text size and font** | Pick a browser font, scale the interface text, and adjust sidebar text separately. Websites keep their own fonts. |
-| **Tab spacing** | Change the height of each tab and the gap between tabs below the pinned section. |
-| **Show in the sidebar** | Hide individual buttons or the entire pinned section without losing your pins. |
-| **Corner radius** | Give tabs, tiles, controls, menus, and dialogs different corner sizes. |
+| **Size and text** | Pick a browser font and scale the text in menus and tabs. Websites keep their own fonts. |
+| **Tabs** | Change the height of each tab and the gap between tabs below the pinned section. |
+| **Sidebar** | Hide individual buttons or the entire pinned section without losing your pins. |
+| **Corners** | Adjust pinned tiles, fields, badges, toolbars, cards, and dialogs. |
 | **Dark theme colors** | Adjust backgrounds, tab highlights, text, and icons. |
 | **Window color** | Choose **Use Graphite** for a near-black sidebar in all profiles. **Restore colors** brings back the previous colors and appearance. |
 
@@ -23,7 +23,7 @@ A section in **Settings → Appearance** for fonts, tab spacing, sidebar buttons
 2. Extract the ZIP and double-click **Install-Ardia-Tweaks.cmd**.
 3. Approve **Tweaks for Ardia**, then open **Settings → Appearance** and expand **Tweaks** at the bottom.
 
-The installer creates and selects Graphite Night, enables dark mode, and sets sidebar text to 12 pt if unset. It keeps existing theme files, including any edits to Graphite Night. Inter is optional and isn’t installed automatically.
+The installer creates and selects Graphite Night and enables dark mode. It keeps existing theme files, including any edits to Graphite Night. Inter is optional and isn’t installed automatically.
 
 **Use Graphite** changes profile colors through Ardia’s browser API and saves the originals in plugin storage. If you sync profiles, these changes may sync too. Restore colors before removing the plugin.
 

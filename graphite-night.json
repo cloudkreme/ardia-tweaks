@@ -4,7 +4,6 @@
     "rowHeight": 34,
     "rowGap": 3,
     "radius": {
-      "row": 2,
       "pinned": 2,
       "tile": 4,
       "control": 2,

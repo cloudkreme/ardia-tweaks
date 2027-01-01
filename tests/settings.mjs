@@ -17,7 +17,8 @@ let msg;
 const open=()=>connect(fs,m=>{msg=m});
 const s=await open();
 assert.deepEqual(original,files);
-assert.equal(rows.length,26);
+assert.equal(rows.length,23);
+for(const key of ["settings.sidebarTextSize","metrics.radius.row","hide.profile"])assert(!rows.some(r=>r[0]===key));
 for(const spec of rows){
  const [k,,,kind]=spec;
  const v=!kind?false:kind==="font"?"Test":kind==="color"?"#AABBCCDD":kind[1];
@@ -29,7 +30,7 @@ assert.equal(msg,"");
 for(const [k] of rows)assert.equal(field([JSON.parse(files[cfg]),JSON.parse(files[theme])],k),field(s.data,k));
 assert.equal(JSON.parse(files[cfg]).settings.compactToolbar,true);
 assert(JSON.parse(files[theme]).layout.hide.includes("sidebarButton"));
-assert.equal(Object.keys(files).filter(k=>k.endsWith(".bak")).length,2);
+assert.equal(Object.keys(files).filter(k=>k.endsWith(".bak")).length,1);
 for(const [k] of rows)s.change(k,field(s.initial,k));
 await s.flush();
 for(const [k] of rows)assert.equal(field(s.data,k),field(s.initial,k));
@@ -39,7 +40,7 @@ assert(old.failed);assert.equal(JSON.parse(files[theme]).type.family,"Inter");
 const blocked=await open();fs.rename=async()=>{throw Error("blocked")};
 blocked.change("settings.sidebarTextSize",17);await blocked.flush();
 assert(blocked.failed);assert.equal(JSON.parse(files[cfg]).settings.sidebarTextSize,12);
-console.log("26 controls, reset, backups, external changes, failed write and route passed.");
+console.log("23 controls, reset, backups, external changes, failed write and route passed.");
 
 const io={...fs,paths:()=>({configDir:"dir",pluginDir:"plugin"}),exists:async p=>p in files,remove:async p=>delete files[p],rename:async(a,b)=>{files[b]=files[a];delete files[a]}};
 files[cfg]=original[cfg];files[theme]=original[theme];
