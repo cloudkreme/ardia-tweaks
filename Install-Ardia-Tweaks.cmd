@@ -9,7 +9,7 @@ set "backup=%root%\tweaks-backups\%RANDOM%-%RANDOM%"
 set "theme=%root%\themes\graphite-night.json"
 if not exist "%cli%" goto error
 if not exist "%src%\settings.js" goto error
-if not exist "%src%\model.js" goto error
+if not exist "%src%\updates.js" goto error
 if not exist "%~dp0graphite-night.json" goto error
 "%cli%" plugins check "%src%" || goto error
 "%cli%" theme check "%~dp0graphite-night.json" || goto error
@@ -36,7 +36,7 @@ if not exist "%root%\config.json" echo {}>"%root%\config.json"
 "%cli%" config get sidebarTextSize >nul 2>&1
 if errorlevel 1 "%cli%" config set sidebarTextSize 12 || goto error
 echo Graphite Night selected. Approve Tweaks for Ardia in Settings - Plugins.
-echo Open ardia://plugin/tweaks-for-ardia/settings
+echo Open Settings - Appearance - Tweaks.
 "%cli%" plugins enable tweaks-for-ardia
 if errorlevel 1 echo Enable the plugin manually in Ardia.
 pause

@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
-import {connect,field,display,rows,assign,fileIndex} from "../tweaks-for-ardia/model.js";
 import {readFileSync} from "node:fs";
+const source=readFileSync(new URL("../tweaks-for-ardia/settings.js",import.meta.url),"utf8");
+const model=source.slice(source.indexOf("// A reset"),source.indexOf("const backup="));
+const {connect,field,display,rows,assign,fileIndex}=await import("data:text/javascript;base64,"+Buffer.from(model).toString("base64"));
 const manifest=JSON.parse(readFileSync(new URL("../tweaks-for-ardia/plugin.json",import.meta.url)));
 assert.equal(manifest.contributes.slots.length,1);
-assert.equal(manifest.contributes.slots[0].key,"tweaks-for-ardia/settings");
-assert.equal(manifest.contributes.slots[0].slot,"page.root");
+assert.equal(manifest.contributes.slots[0].key,"appearance");
+assert.equal(manifest.contributes.slots[0].slot,"settings.section");
 const cfg="dir/config.json",theme="dir/themes/graphite-night.json";
 const files={[cfg]:JSON.stringify({theme:"graphite-night",settings:{sidebarTextSize:12,compactToolbar:true}}),
  [theme]:JSON.stringify({dark:{card:"#111117"},layout:{hide:["sidebarButton"]},type:{family:"Inter"}})};
@@ -38,3 +40,40 @@ const blocked=await open();fs.rename=async()=>{throw Error("blocked")};
 blocked.change("settings.sidebarTextSize",17);await blocked.flush();
 assert(blocked.failed);assert.equal(JSON.parse(files[cfg]).settings.sidebarTextSize,12);
 console.log("26 controls, reset, backups, external changes, failed write and route passed.");
+
+const io={...fs,paths:()=>({configDir:"dir",pluginDir:"plugin"}),exists:async p=>p in files,remove:async p=>delete files[p],rename:async(a,b)=>{files[b]=files[a];delete files[a]}};
+files[cfg]=original[cfg];files[theme]=original[theme];
+const fresh=await connect(io,()=>{});
+const profiles=[{id:"one",theme:{stops:[{color:{b:.8}}]}},{id:"two",theme:null}];
+const before=JSON.stringify(profiles);
+async function call(method,p){
+ if(method==="profiles.list")return profiles;
+ assert.equal(method,"profiles.setLook");
+ const row=profiles.find(a=>a.id===p.profile);
+ row.theme=p.theme;return row;
+}
+const toggle=Function("fs","call","field",source.slice(source.indexOf("const backup="),source.indexOf("const box="))+";return setGraphite")(io,call,field);
+await toggle(fresh,false);
+assert(profiles.every(p=>p.theme.stops[0].color.b<0.1));
+assert.equal(JSON.parse(files[theme]).layout.spaceTint,"full");
+await toggle(fresh,true);
+assert.equal(JSON.stringify(profiles),before);
+assert.equal(JSON.parse(files[theme]).layout.spaceTint,undefined);
+const loader=readFileSync(new URL("../tweaks-for-ardia/updates.js",import.meta.url),"utf8");
+const run=Function("fs","request",loader.slice(loader.indexOf("const api="),loader.lastIndexOf("\ncheck();"))+";return check");
+files["plugin/plugin.json"]=JSON.stringify(manifest);
+files["plugin/settings.js"]=source;
+files["plugin/updates.js"]=loader;
+let restricted=true;
+async function request(url){
+ const future=structuredClone(manifest);future.version="1.1.1";
+ if(restricted)future.capabilities.process=true;
+ const body=url.endsWith("/latest")?'{"tag_name":"v1.1.1"}':url.includes("/commits/")?JSON.stringify({sha:"a".repeat(40)}):url.includes("plugin.json")?JSON.stringify(future):url.includes("updates.js")?loader:source.replace("1.1.0","1.1.1");
+ return {status:200,body};
+}
+const check=run(io,request);
+await check();assert.equal(files["plugin/settings.js"],source);
+restricted=false;delete files["last-update-check.txt"];
+await check();assert(files["plugin/settings.js"].startsWith("// Tweaks for Ardia 1.1.1"));
+assert.equal(files["previous-settings.bak"],source);
+console.log("Mocked profile restore, permission guard and automatic update passed.");
