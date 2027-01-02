@@ -1,7 +1,8 @@
-// Tweaks for Ardia 1.3.6
+// Tweaks for Ardia 1.4.0
 import {jsx} from "ardia/ui";
-import {Canvas,TextInput} from "ardia/widgets";
+import {Canvas,Icon,TextInput} from "ardia/widgets";
 import {call} from "ardia/browser";
+import * as tabs from "ardia/tabs";
 import * as fs from "ardia/fs";
 // A reset restores the value from the beginning of this visit.
 export const groups = [
@@ -271,7 +272,7 @@ export default function Settings(props,cx){
   const [expanded,expand]=cx.useState(false);
   const [activeCorner,setActiveCorner]=cx.useState(null);
   const header=box("flex flex-row items-center justify-between w-full h-[46px] px-[14px] border border-border rounded-[2px] bg-surface hover:bg-surface-hover cursor-pointer",[
-    titleText("Tweaks"),box("text-muted text-lg",expanded?"⌄":"›")
+    titleText("Tweaks"),jsx(Icon,{name:expanded?"ChevronDown":"ChevronRight",size:14,color:"muted"})
   ],{onClick:()=>expand(!expanded)});
   if(!expanded)return header;
   const peekFile=()=>fs.paths().configDir+"/peek-animation.txt";
@@ -373,16 +374,18 @@ export default function Settings(props,cx){
     return box("flex flex-col w-full border-t border-border shrink-0",[
       box("flex flex-row w-full items-center gap-3 px-[14px] py-[8px] min-h-[40px]",[
         box("flex flex-col flex-1 min-w-0 gap-[2px]",[titleText(title),help?hint(help):null]),
-        box("flex flex-row items-center justify-between gap-2 min-w-[136px] h-8 px-2.5 rounded-[4px] bg-surface-hover border border-border cursor-pointer text-sm leading-[18px] text-foreground shrink-0",[
+        box("flex flex-row items-center gap-1.5 h-8 px-2.5 rounded-[5px] hover:bg-surface-hover cursor-pointer text-sm leading-[18px] text-foreground shrink-0",[
           box("truncate",currentLabel),
-          box("text-xs text-muted leading-none",open?"▴":"▾")
+          jsx(Icon,{name:"ChevronUpDown",size:12,color:"muted"})
         ],{onClick:()=>setOpenMenu(open?"":id)})
       ]),
-      open?box("flex flex-row flex-wrap justify-end gap-1 px-[14px] pb-[10px]",choices.map(([val,lbl])=>
-        box("text-xs leading-[16px] px-2.5 py-1.5 rounded-[5px] cursor-pointer "+(String(current)===String(val)?"bg-[#0A84FF] text-white":"bg-[#181822] text-foreground hover:bg-surface-hover"),lbl,{
-          key:String(val),onClick:()=>{setOpenMenu("");onPick(val)}
-        })
-      )):null
+      open?box("flex flex-col w-[200px] self-end mr-[14px] mb-[10px] p-1 rounded-[8px] bg-elevated border border-border",choices.map(([val,lbl])=>{
+        const active=String(current)===String(val);
+        return box("flex flex-row items-center justify-between gap-2 px-2.5 py-1.5 rounded-[5px] cursor-pointer text-sm leading-[18px] "+(active?"bg-selected text-foreground":"text-foreground hover:bg-surface-hover"),[
+          box("truncate",lbl),
+          active?jsx(Icon,{name:"Check",size:13,color:"foreground"}):null
+        ],{key:String(val),onClick:()=>{setOpenMenu("");onPick(val)}});
+      })):null
     ],{key:rowKey});
   }
   function peekRow(){
@@ -461,9 +464,31 @@ export default function Settings(props,cx){
       ...(title==="Sidebar"?[peekRow(),fourthActionRow(),extIconSizeRow()]:[])
     ])
   ],{key:title});
+  function docsCard(){
+    const openUrl=url=>{try{tabs.open(url,{})}catch{}};
+    return box("flex flex-col gap-2 w-full shrink-0",[
+      headingText("Documentation"),
+      box("flex flex-col bg-surface border border-border rounded-[2px] w-full shrink-0",[
+        box("flex flex-row items-center justify-between gap-3 px-[14px] py-[9px] min-h-[40px] hover:bg-surface-hover cursor-pointer",[
+          box("flex flex-col flex-1 min-w-0 gap-[2px]",[
+            titleText("Tweaks for Ardia on GitHub"),
+            hint("Setup notes, Site Boosts guide, disclaimers, and source code.")
+          ]),
+          jsx(Icon,{name:"ArrowUpRight",size:13,color:"muted"})
+        ],{onClick:()=>openUrl("https://github.com/cloudkreme/ardia-tweaks")}),
+        box("flex flex-row items-center justify-between gap-3 px-[14px] py-[9px] min-h-[40px] border-t border-border hover:bg-surface-hover cursor-pointer",[
+          box("flex flex-col flex-1 min-w-0 gap-[2px]",[
+            titleText("Ardia Window Buttons (Windows DLL patches)"),
+            hint("Patched Windows builds, autohide, command palette scaling, and auto-updater.")
+          ]),
+          jsx(Icon,{name:"ArrowUpRight",size:13,color:"muted"})
+        ],{onClick:()=>openUrl("https://github.com/cloudkreme/ardia-window-buttons")})
+      ])
+    ],{key:"docs"});
+  }
   return box("flex flex-col w-full gap-5 text-foreground shrink-0",[
     header,status.text&&status.text!=="Saving…"?hint(status.text):null,
-    ...(s?[profiles(),...groups.map(section)]:[])
+    ...(s?[profiles(),...groups.map(section),docsCard()]:[])
   ]);
 }
 // End of Tweaks

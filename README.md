@@ -1,39 +1,32 @@
-# Tweaks for Ardia
+# Tweaks for Ardia (`ardia-tweaks`)
 
-A section in **Settings → Appearance** for fonts, tab spacing, sidebar buttons, corners, and dark theme colors. Includes **Graphite Night**, a charcoal theme with Inter and soft purple tab highlights.
+A native Settings section (**Settings → Appearance → Tweaks**) and always-on-top **Site Boosts** floating tool (with live color/tone sliders, font size & case, custom CSS, and click-to-hide Element Zapper) for Ardia Browser.
 
-[**Download for Windows**](https://github.com/cloudkreme/ardia-tweaks/archive/refs/tags/v1.3.4.zip) · [Theme config](graphite-night.json) · [**Companion Windows build (hide/restyle window buttons & Command Palette corners)**](https://github.com/cloudkreme/ardia-window-buttons)
+> **Disclaimer**
+> This project is Windows-only, vibecoded to oblivion, and tested only on my own machine with my own setup. If you try to use it on macOS or Linux, that is completely at your own risk. If your Ardia or Windows configuration differs from mine below, you can still try it, though things may break. I am not actively maintaining this repo, so please fork it and fix whatever breaks for your own setup.
 
-> **Entirely vibecoded and unmaintained.** Tested on my own Windows PC only, with Ardia 0.2.54-nightly.2 (build 15001, x64). I checked the installer in an isolated profile and ran automated tests. I haven’t verified the full UI. Unofficial and subject to breakage.
+## Features
 
-## What's in it
+- **Appearance & Theme Tweaks**: Interface font, text scale, typography sizes, tab row height/gap, sidebar button toggles, corner radii with live canvas preview, dark theme palette editor, and Graphite sidebar profile tinting.
+- **Patched DLL Controls** (paired with [`cloudkreme/ardia-window-buttons`](https://github.com/cloudkreme/ardia-window-buttons)): Command Palette independent scaling and row cap (4–10), Autohide animation (`Instant`, `Content fade`, `Fast`, `Default`), Site Controls 4th button picker (`Boosts`, `Screenshot`, `Zap`, `Reader`, `None`), and extension icon size.
+- **Always-on-top Site Boosts Window**: Frameless Windows WebView2 floating window (`Alt+B` or the 4th button in Site Controls) that survives app switches and split-screen layouts, with live per-site brightness/contrast/saturation/hue/tint, text size & case, custom CSS, and interactive click-to-hide Element Zapper.
+- **Auto-updates**: Checks GitHub releases daily and updates plugin files in place automatically.
 
-| Section | What you can change |
-| --- | --- |
-| **Size and text** | Pick a browser font and scale the text in menus and tabs. Websites keep their own fonts. |
-| **Tabs** | Change the height of each tab and the gap between tabs below the pinned section. |
-| **Sidebar** | Hide individual buttons or the entire pinned section without losing your pins. |
-| **Corners** | Adjust pinned tiles, fields, badges, toolbars, cards, and dialogs. |
-| **Dark theme colors** | Adjust backgrounds, tab highlights, text, and icons. |
-| **Window color** | Choose **Use Graphite** for a near-black sidebar in all profiles. **Restore colors** brings back the previous colors and appearance. |
+## Setup & Tested Environment
+
+Built and tested exclusively on this configuration:
+
+- **OS & Desktop**: Windows 11 x64 (`Build 26300`), `1920x1080`, system dark mode, auto-hiding Windows taskbar styled with Windhawk (`windows-11-taskbar-styler`, `taskbar-auto-hide-speed`, `change-more-fonts`, `explorer-font-changer`), Microsoft Edge WebView2 Runtime, Node.js `v24.14.0`.
+- **Ardia Browser**: Nightly channel (`v0.2.54-nightly.4`), dark appearance, custom `graphite-night` theme (`Inter`, `rowHeight: 34`, `rowGap: 3`, hidden `downloads` and `newTab`), Adaptive Dark Mode enabled.
+- **Ardia Layout & Preferences**: Vertical left sidebar (`tabLayout: sidebar`, `sidebarSide: left`, `autoHideTabs: true`, `sidebarWidth: 223`), `addressBar: sidebar`, `compactToolbar: true`, `windowButtons: hidden`, `borderlessMode: true`, `pageFrame: 3`, `roundedCorners: false`, `tabCornerRadius: 4`, `pageScrollBars: thin`, `interfaceScale: 1.1`, `defaultPageZoom: 0.9`, `sidebarTextSize: 12`, `newTabOpens: commandBar` (`centredOnClick`), `memorySaverMode: balanced`, `cliControl: true`, `warnBeforeClosingWindow: true`.
+- **Custom Patch Defaults**: `command-palette-scale: 90`, `command-palette-rows: 5`, `peek-animation: content` or `0`, `site-ext-icon-size: 15`, 4th site button set to `boosts`.
 
 ## Install
 
-1. Enable **Command Line** in Ardia under **Settings → Plugins**.
-2. Extract the ZIP and double-click **Install-Ardia-Tweaks.cmd**.
-3. Approve **Tweaks for Ardia**, then open **Settings → Appearance** and expand **Tweaks** at the bottom.
+1. Copy `tweaks-for-ardia` into `%USERPROFILE%\.config\ardia\plugins\tweaks-for-ardia`.
+2. Restart Ardia and approve **Tweaks for Ardia** in **Settings → Plugins**.
+3. Open **Settings → Appearance → Tweaks** (and press `Alt+B` or click the Boosts icon in Site Controls for Site Boosts).
 
-The installer creates and selects Graphite Night and enables dark mode. It keeps existing theme files, including any edits to Graphite Night. Inter is optional and isn’t installed automatically.
-
-**Use Graphite** changes profile colors through Ardia’s browser API and saves the originals in plugin storage. If you sync profiles, these changes may sync too. Restore colors before removing the plugin.
-
-## Automatic updates
-
-While enabled, the plugin checks GitHub for stable releases at startup and once a day. It downloads compatible settings code from this repository and keeps the previous version in plugin storage. Updates that change the loader or permissions require running the installer again. Your theme and preferences stay in place. Ardia shows the installer version even if the settings code has updated.
-
-## Backups and removal
-
-The plugin requests browser control for profile colors, GitHub network access for updates, and filesystem access to save changes to `config.json` and the active theme. Click ↶ to undo a change from the current visit.
-
-Remove the plugin in **Settings → Plugins**. Your theme stays active. To restore your previous configuration, quit Ardia and copy the backed-up `config.json` from the installer’s backup folder under `%USERPROFILE%\.config\ardia\tweaks-backups` back into `%USERPROFILE%\.config\ardia`.
-
+Companion repos:
+- [`cloudkreme/ardia-window-buttons`](https://github.com/cloudkreme/ardia-window-buttons)
+- [`cloudkreme/ardia-ai-panel`](https://github.com/cloudkreme/ardia-ai-panel)
