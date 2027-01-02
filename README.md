@@ -2,7 +2,7 @@
 
 A section in **Settings → Appearance** for fonts, tab spacing, sidebar buttons, corners, and dark theme colors. Includes **Graphite Night**, a charcoal theme with Inter and soft purple tab highlights.
 
-[**Download for Windows**](https://github.com/cloudkreme/ardia-tweaks/archive/refs/tags/v1.3.2.zip) · [Theme config](graphite-night.json) · [**Companion Windows build (hide/restyle window buttons & Command Palette corners)**](https://github.com/cloudkreme/ardia-window-buttons)
+[**Download for Windows**](https://github.com/cloudkreme/ardia-tweaks/archive/refs/tags/v1.3.3.zip) · [Theme config](graphite-night.json) · [**Companion Windows build (hide/restyle window buttons & Command Palette corners)**](https://github.com/cloudkreme/ardia-window-buttons)
 
 > **Entirely vibecoded and unmaintained.** Tested on my own Windows PC only, with Ardia 0.2.54-nightly.2 (build 15001, x64). I checked the installer in an isolated profile and ran automated tests. I haven’t verified the full UI. Unofficial and subject to breakage.
 
