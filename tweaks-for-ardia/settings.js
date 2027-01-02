@@ -1,4 +1,4 @@
-// Tweaks for Ardia 1.3.3
+// Tweaks for Ardia 1.3.4
 import {jsx} from "ardia/ui";
 import {Canvas,TextInput} from "ardia/widgets";
 import {call} from "ardia/browser";
@@ -263,7 +263,8 @@ export default function Settings(props,cx){
   const [tint,setTint]=cx.useState(15);
   const [peekMs,setPeekMs]=cx.useState(0);
   const [fourthAction,setFourthAction]=cx.useState("boosts");
-  const working=cx.useRef(false),tintTimer=cx.useRef(null);
+  const [paletteScale,setPaletteScale]=cx.useState(100);
+  const working=cx.useRef(false),tintTimer=cx.useRef(null),palTimer=cx.useRef(null);
   const [expanded,expand]=cx.useState(false);
   const [activeCorner,setActiveCorner]=cx.useState(null);
   const header=box("flex flex-row items-center justify-between w-full h-[46px] px-[14px] border border-border rounded-[2px] bg-surface hover:bg-surface-hover cursor-pointer",[
@@ -272,12 +273,14 @@ export default function Settings(props,cx){
   if(!expanded)return header;
   const peekFile=()=>fs.paths().configDir+"/peek-animation.txt";
   const fourthFile=()=>fs.paths().configDir+"/site-fourth-action.txt";
+  const palFile=()=>fs.paths().configDir+"/command-palette-scale.txt";
   if(!started.current){
     started.current=true;
     const readPeek=()=>fs.exists(peekFile()).then(async e=>e?Number((await fs.readText(peekFile())).trim()):0).catch(()=>0);
     const readFourth=()=>fs.exists(fourthFile()).then(async e=>e?(await fs.readText(fourthFile())).trim():"boosts").catch(()=>"boosts");
-    Promise.all([connect(fs,signal),fs.exists(backup).then(async exists=>exists?JSON.parse(await fs.readText(backup)):null),readPeek(),readFourth()])
-      .then(([s,saved,pm,fa])=>{setBackup(!!saved);if(saved&&typeof saved.tint==="number")setTint(saved.tint);if(Number.isFinite(pm))setPeekMs(pm);if(fa)setFourthAction(fa);state.current=s;signal("")})
+    const readPal=()=>fs.exists(palFile()).then(async e=>e?Number((await fs.readText(palFile())).trim()):100).catch(()=>100);
+    Promise.all([connect(fs,signal),fs.exists(backup).then(async exists=>exists?JSON.parse(await fs.readText(backup)):null),readPeek(),readFourth(),readPal()])
+      .then(([s,saved,pm,fa,ps])=>{setBackup(!!saved);if(saved&&typeof saved.tint==="number")setTint(saved.tint);if(Number.isFinite(pm))setPeekMs(pm);if(fa)setFourthAction(fa);if(Number.isFinite(ps)&&ps>=75&&ps<=125)setPaletteScale(ps);state.current=s;signal("")})
       .catch(e=>signal(String(e.message||e)));
   }
   const s=state.current;
@@ -391,10 +394,34 @@ export default function Settings(props,cx){
       ))
     ],{key:"site-fourth-action"});
   }
+  function paletteScaleRow(){
+    function changePal(next){
+      setPaletteScale(next);
+      clearTimeout(palTimer.current);
+      palTimer.current=setTimeout(async()=>{
+        try{await fs.writeText(palFile(),String(next)+"\n",{})}
+        catch(e){signal("Could not save command palette scale. "+String(e.message||e))}
+      },120);
+    }
+    return box("flex flex-row w-full items-center gap-3 px-[14px] py-[8px] min-h-[40px] border-t border-border shrink-0",[
+      box("flex flex-col flex-1 min-w-0 gap-[2px]",[
+        titleText("Command palette scale"),
+        hint("Requires the companion Windows build. Scales command palette text independently.")
+      ]),
+      box("flex flex-row items-center gap-2",[
+        slider([75,125],paletteScale,changePal),
+        box("w-14 text-sm leading-[18px] text-muted text-right",paletteScale+"%")
+      ])
+    ],{key:"command-palette-scale"});
+  }
   const section=([title,description,items])=>box("flex flex-col gap-2 w-full shrink-0",[
     headingText(title),
     title==="Corners"?cornersPreview(s.data,activeCorner):null,
-    box("flex flex-col bg-surface border border-border rounded-[2px] w-full shrink-0",[...items.map(row),...(title==="Sidebar"?[peekRow(),fourthActionRow()]:[])])
+    box("flex flex-col bg-surface border border-border rounded-[2px] w-full shrink-0",[
+      ...items.map(row),
+      ...(title==="Size and text"?[paletteScaleRow()]:[]),
+      ...(title==="Sidebar"?[peekRow(),fourthActionRow()]:[])
+    ])
   ],{key:title});
   return box("flex flex-col w-full gap-5 text-foreground shrink-0",[
     header,status.text&&status.text!=="Saving…"?hint(status.text):null,
