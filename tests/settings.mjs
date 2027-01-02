@@ -74,14 +74,14 @@ files["plugin/settings.js"]=source;
 files["plugin/updates.js"]=loader;
 let restricted=true;
 async function request(url){
- const future=structuredClone(manifest);future.version="1.3.2";
+ const future=structuredClone(manifest);future.version="1.3.3";
  if(restricted)future.capabilities.process=true;
- const body=url.endsWith("/latest")?'{"tag_name":"v1.3.2"}':url.includes("/commits/")?JSON.stringify({sha:"a".repeat(40)}):url.includes("plugin.json")?JSON.stringify(future):url.includes("updates.js")?loader:source.replace("1.3.1","1.3.2");
+ const body=url.endsWith("/latest")?'{"tag_name":"v1.3.3"}':url.includes("/commits/")?JSON.stringify({sha:"a".repeat(40)}):url.includes("plugin.json")?JSON.stringify(future):url.includes("updates.js")?loader:source.replace("1.3.2","1.3.3");
  return {status:200,body};
 }
 const check=run(io,request);
 await check();assert.equal(files["plugin/settings.js"],source);
 restricted=false;delete files["last-update-check.txt"];
-await check();assert(files["plugin/settings.js"].startsWith("// Tweaks for Ardia 1.3.2"));
+await check();assert(files["plugin/settings.js"].startsWith("// Tweaks for Ardia 1.3.3"));
 assert.equal(files["previous-settings.bak"],source);
 console.log("Mocked profile restore, permission guard and automatic update passed.");

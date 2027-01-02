@@ -1,4 +1,4 @@
-// Tweaks for Ardia 1.3.1
+// Tweaks for Ardia 1.3.2
 import {jsx} from "ardia/ui";
 import {Canvas,TextInput} from "ardia/widgets";
 import {call} from "ardia/browser";
@@ -262,7 +262,7 @@ export default function Settings(props,cx){
   const [hasBackup,setBackup]=cx.useState(null);
   const [tint,setTint]=cx.useState(15);
   const [peekMs,setPeekMs]=cx.useState(0);
-  const [fourthAction,setFourthAction]=cx.useState("capture");
+  const [fourthAction,setFourthAction]=cx.useState("boosts");
   const working=cx.useRef(false),tintTimer=cx.useRef(null);
   const [expanded,expand]=cx.useState(false);
   const [activeCorner,setActiveCorner]=cx.useState(null);
@@ -275,7 +275,7 @@ export default function Settings(props,cx){
   if(!started.current){
     started.current=true;
     const readPeek=()=>fs.exists(peekFile()).then(async e=>e?Number((await fs.readText(peekFile())).trim()):0).catch(()=>0);
-    const readFourth=()=>fs.exists(fourthFile()).then(async e=>e?(await fs.readText(fourthFile())).trim():"capture").catch(()=>"capture");
+    const readFourth=()=>fs.exists(fourthFile()).then(async e=>e?(await fs.readText(fourthFile())).trim():"boosts").catch(()=>"boosts");
     Promise.all([connect(fs,signal),fs.exists(backup).then(async exists=>exists?JSON.parse(await fs.readText(backup)):null),readPeek(),readFourth()])
       .then(([s,saved,pm,fa])=>{setBackup(!!saved);if(saved&&typeof saved.tint==="number")setTint(saved.tint);if(Number.isFinite(pm))setPeekMs(pm);if(fa)setFourthAction(fa);state.current=s;signal("")})
       .catch(e=>signal(String(e.message||e)));
@@ -375,7 +375,7 @@ export default function Settings(props,cx){
     ],{key:"peek-animation"});
   }
   function fourthActionRow(){
-    const choices=[["capture","Screenshot"],["zap","Zap"],["reader","Reader"],["none","None"]];
+    const choices=[["boosts","Boosts"],["capture","Screenshot"],["zap","Zap"],["reader","Reader"],["none","None"]];
     async function pick(id){
       setFourthAction(id);
       try{await fs.writeText(fourthFile(),id+"\n",{})}
