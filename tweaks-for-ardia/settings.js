@@ -367,20 +367,23 @@ export default function Settings(props,cx){
       ])
     ]);
   }
-  function dropdown(id,current,choices,onPick){
+  function dropdownRow(id,title,help,current,choices,onPick,rowKey){
     const open=openMenu===id;
     const currentLabel=choices.find(c=>String(c[0])===String(current))?.[1]||String(current);
-    return box("relative shrink-0",[
-      box("flex flex-row items-center justify-between gap-2 min-w-[136px] h-8 px-2.5 rounded-[4px] bg-surface-hover border border-border cursor-pointer text-sm leading-[18px] text-foreground",[
-        box("truncate",currentLabel),
-        box("text-xs text-muted leading-none","▾")
-      ],{onClick:()=>setOpenMenu(open?"":id)}),
-      open?box("absolute right-0 top-9 min-w-[148px] flex flex-col bg-[#16161E] border border-border rounded-[6px] shadow-xl p-1 gap-0.5",choices.map(([val,lbl])=>
-        box("text-xs leading-[16px] px-2.5 py-1.5 rounded-[4px] cursor-pointer "+(String(current)===String(val)?"bg-[#0A84FF] text-white":"text-foreground hover:bg-surface-hover"),lbl,{
+    return box("flex flex-col w-full border-t border-border shrink-0",[
+      box("flex flex-row w-full items-center gap-3 px-[14px] py-[8px] min-h-[40px]",[
+        box("flex flex-col flex-1 min-w-0 gap-[2px]",[titleText(title),help?hint(help):null]),
+        box("flex flex-row items-center justify-between gap-2 min-w-[136px] h-8 px-2.5 rounded-[4px] bg-surface-hover border border-border cursor-pointer text-sm leading-[18px] text-foreground shrink-0",[
+          box("truncate",currentLabel),
+          box("text-xs text-muted leading-none",open?"▴":"▾")
+        ],{onClick:()=>setOpenMenu(open?"":id)})
+      ]),
+      open?box("flex flex-row flex-wrap justify-end gap-1 px-[14px] pb-[10px]",choices.map(([val,lbl])=>
+        box("text-xs leading-[16px] px-2.5 py-1.5 rounded-[5px] cursor-pointer "+(String(current)===String(val)?"bg-[#0A84FF] text-white":"bg-[#181822] text-foreground hover:bg-surface-hover"),lbl,{
           key:String(val),onClick:()=>{setOpenMenu("");onPick(val)}
         })
-      ),{style:{zIndex:50}}):null
-    ]);
+      )):null
+    ],{key:rowKey});
   }
   function peekRow(){
     const modes=[["0","Instant"],["content","Content fade"],["60","Fast"],["150","Default"]];
@@ -389,13 +392,7 @@ export default function Settings(props,cx){
       try{await fs.writeText(peekFile(),String(val)+"\n",{})}
       catch(e){signal("Could not save autohide animation. "+String(e.message||e))}
     }
-    return box("flex flex-row w-full items-center gap-3 px-[14px] py-[8px] min-h-[40px] border-t border-border shrink-0",[
-      box("flex flex-col flex-1 min-w-0 gap-[2px]",[
-        titleText("Autohide animation"),
-        hint("Instant and Content fade avoid Windows slide trails.")
-      ]),
-      dropdown("peek",peekMode,modes,pick)
-    ],{key:"peek-animation"});
+    return dropdownRow("peek","Autohide animation","Instant and Content fade avoid Windows slide trails.",peekMode,modes,pick,"peek-animation");
   }
   function fourthActionRow(){
     const choices=[["boosts","Boosts"],["capture","Screenshot"],["zap","Zap"],["reader","Reader"],["none","None"]];
@@ -404,13 +401,7 @@ export default function Settings(props,cx){
       try{await fs.writeText(fourthFile(),id+"\n",{})}
       catch(e){signal("Could not save site button. "+String(e.message||e))}
     }
-    return box("flex flex-row w-full items-center gap-3 px-[14px] py-[8px] min-h-[40px] border-t border-border shrink-0",[
-      box("flex flex-col flex-1 min-w-0 gap-[2px]",[
-        titleText("Site popover 4th button"),
-        hint("Choose the extra action in the site controls popover.")
-      ]),
-      dropdown("fourth",fourthAction,choices,pick)
-    ],{key:"site-fourth-action"});
+    return dropdownRow("fourth","Site popover 4th button","Choose the extra action in the site controls popover.",fourthAction,choices,pick,"site-fourth-action");
   }
   function paletteScaleRow(){
     function changePal(next){
@@ -439,13 +430,7 @@ export default function Settings(props,cx){
       try{await fs.writeText(rowsFile(),String(n)+"\n",{})}
       catch(e){signal("Could not save command palette rows. "+String(e.message||e))}
     }
-    return box("flex flex-row w-full items-center gap-3 px-[14px] py-[8px] min-h-[40px] border-t border-border shrink-0",[
-      box("flex flex-col flex-1 min-w-0 gap-[2px]",[
-        titleText("Command palette rows"),
-        hint("Maximum suggestions shown before scrolling.")
-      ]),
-      dropdown("pal-rows",paletteRows,choices,pick)
-    ],{key:"command-palette-rows"});
+    return dropdownRow("pal-rows","Command palette rows","Maximum suggestions shown before scrolling.",paletteRows,choices,pick,"command-palette-rows");
   }
   function extIconSizeRow(){
     function changeExt(next){

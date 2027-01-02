@@ -1,7 +1,7 @@
 import * as fs from "ardia/fs";
 import {fetch as request} from "ardia/net";
 import * as chrome from "ardia/chrome";
-import {syncAllBoosts} from "./boosts.js";
+import {syncAllBoosts} from "./boosts-core.js";
 
 syncAllBoosts().catch(e=>console.warn("Boosts init skipped",String(e)));
 

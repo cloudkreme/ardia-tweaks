@@ -1,66 +1,12 @@
-// Tweaks for Ardia - Site Boosts (1.3.6)
+// Tweaks for Ardia - Site Boosts UI (1.3.7)
 import {jsx} from "ardia/ui";
 import {Canvas,TextInput} from "ardia/widgets";
 import {call} from "ardia/browser";
-import * as chrome from "ardia/chrome";
 import * as fs from "ardia/fs";
 import * as tabs from "ardia/tabs";
-import * as scripts from "ardia/scripts";
+import {store,defaults,hostFromUrl,applyBoostStyle,loadAllBoosts} from "./boosts-core.js";
 
-const store="site-boosts.json";
 const blue="#0A84FF";
-const defaults={enabled:true,brightness:100,contrast:100,saturate:100,hue:0,tint:"",tintOpacity:0,size:100,textCase:"none",css:""};
-
-export function hostFromUrl(url){
-  try{
-    const u=new URL(url||"");
-    if(u.protocol!=="http:"&&u.protocol!=="https:")return "";
-    return u.hostname.toLowerCase();
-  }catch{return ""}
-}
-
-export function buildBoostCss(b){
-  if(!b||!b.enabled)return "";
-  const rules=[];
-  const filters=[];
-  if(b.brightness!==100)filters.push("brightness("+(b.brightness/100)+")");
-  if(b.contrast!==100)filters.push("contrast("+(b.contrast/100)+")");
-  if(b.saturate!==100)filters.push("saturate("+(b.saturate/100)+")");
-  if(b.hue)filters.push("hue-rotate("+b.hue+"deg)");
-  if(filters.length)rules.push("html { filter: "+filters.join(" ")+" !important; }");
-  if(b.size&&b.size!==100)rules.push("html { font-size: "+b.size+"% !important; }");
-  if(b.textCase&&b.textCase!=="none")rules.push("body, body * { text-transform: "+b.textCase+" !important; }");
-  if(/^#[0-9a-f]{6}$/i.test(b.tint||"")&&b.tintOpacity>0){
-    const a=Math.min(0.45,Math.max(0,b.tintOpacity/100)).toFixed(2);
-    rules.push("html::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 2147483647; background: "+b.tint+"; opacity: "+a+"; }");
-  }
-  if((b.css||"").trim())rules.push(b.css.trim());
-  return rules.join("\n");
-}
-
-export function applyBoostStyle(host,b){
-  const id="tweaks-boost:"+host;
-  const css=buildBoostCss(b);
-  try{scripts.unregisterStyle(id)}catch{}
-  if(css){
-    scripts.registerStyle({
-      id,
-      matches:["http://"+host+"/*","https://"+host+"/*"],
-      css,
-      allFrames:false
-    });
-  }
-}
-
-export async function loadAllBoosts(){
-  if(!(await fs.exists(store)))return {};
-  try{return JSON.parse(await fs.readText(store))||{}}catch{return {}}
-}
-
-export async function syncAllBoosts(){
-  const all=await loadAllBoosts();
-  for(const [host,b] of Object.entries(all))applyBoostStyle(host,b);
-}
 
 const box=(style,children,props={})=>jsx("div",{class:style,children,...props});
 const label=s=>box("text-sm leading-[18px]",s);
@@ -138,16 +84,12 @@ export default function Boosts(props,cx){
   }
 
   async function runZap(){
-    try{await call("commands.run",{command:"hideElement"})}
-    catch{
-      try{await call("window.command",{command:"hideElement"})}
-      catch(e){setMsg("Use Command Palette -> Hide Element")}
-    }
+    try{await call("run",{command:"hideElement"})}
+    catch{setMsg("Use Command Palette -> Hide Element")}
   }
 
   function closeSelf(){
-    try{chrome.commands?.("tweaks.boosts")}catch{}
-    try{call("commands.run",{command:"tweaks.boosts"})}catch{}
+    try{call("run",{command:"tweaks.boosts"})}catch{}
   }
 
   const cardWrap=children=>box("w-full h-full bg-[#101017] text-foreground flex flex-col overflow-y-scroll shrink-0",children);
