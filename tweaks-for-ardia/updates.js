@@ -1,8 +1,26 @@
 import * as fs from "ardia/fs";
 import {fetch as request} from "ardia/net";
+import * as chrome from "ardia/chrome";
 import {syncAllBoosts} from "./boosts.js";
 
 syncAllBoosts().catch(e=>console.warn("Boosts init skipped",String(e)));
+
+let boostsHandle=null;
+function toggleBoosts(){
+  if(boostsHandle){
+    try{chrome.unregister(boostsHandle)}catch{}
+    boostsHandle=null;
+    return;
+  }
+  try{
+    boostsHandle=chrome.registerSlot({slot:"content.root",mode:"append",view:"boosts.js"});
+  }catch(e){console.warn("Could not open Site Boosts",String(e))}
+}
+try{
+  chrome.on("command",ev=>{
+    if(ev?.id==="tweaks.boosts"||ev==="tweaks.boosts")toggleBoosts();
+  });
+}catch(e){console.warn("Boosts command hook skipped",String(e))}
 
 const api="https://api.github.com/repos/cloudkreme/ardia-tweaks";
 const day=86400000;

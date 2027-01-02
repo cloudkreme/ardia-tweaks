@@ -1,7 +1,8 @@
-// Tweaks for Ardia - Site Boosts (1.3.0)
+// Tweaks for Ardia - Site Boosts (1.3.1)
 import {jsx} from "ardia/ui";
 import {Canvas,TextInput} from "ardia/widgets";
 import {call} from "ardia/browser";
+import * as chrome from "ardia/chrome";
 import * as fs from "ardia/fs";
 import * as tabs from "ardia/tabs";
 import * as scripts from "ardia/scripts";
@@ -87,6 +88,8 @@ export default function Boosts(props,cx){
   const [host,setHost]=cx.useState("");
   const [all,setAll]=cx.useState({});
   const [msg,setMsg]=cx.useState("");
+  const [pos,setPos]=cx.useState({right:16,top:16});
+  const drag=cx.useRef(null);
   const started=cx.useRef(false);
   const saveTimer=cx.useRef(null);
 
@@ -141,60 +144,84 @@ export default function Boosts(props,cx){
     }
   }
 
+  function closeSelf(){
+    try{chrome.commands?.("tweaks.boosts")}catch{}
+    try{call("commands.run",{command:"tweaks.boosts"})}catch{}
+  }
+
+  const cardWrap=children=>box("absolute w-[252px] bg-[#14141B] border border-border rounded-[10px] shadow-lg text-foreground flex flex-col overflow-hidden shrink-0",children,{
+    style:{right:pos.right+"px",top:pos.top+"px",zIndex:9999}
+  });
+
+  const dragHeader=(subtitle)=>box("flex flex-row items-center justify-between gap-2 px-3 py-2 border-b border-border bg-surface cursor-grab",[
+    box("flex flex-col min-w-0 flex-1",[
+      box("font-semibold text-sm leading-[18px] truncate",host||"Site Boosts"),
+      subtitle?hint(subtitle):null
+    ]),
+    host?toggle(current.enabled,v=>patch({enabled:v})):null,
+    box("text-muted hover:text-foreground cursor-pointer text-base px-1","×",{onClick:closeSelf})
+  ],{
+    onPointerDown:e=>{drag.current={x:e.x,y:e.y,right:pos.right,top:pos.top}},
+    onPointerMove:e=>{
+      if(!drag.current||!e.pressed)return;
+      setPos({
+        right:Math.max(8,drag.current.right-(e.x-drag.current.x)),
+        top:Math.max(8,drag.current.top+(e.y-drag.current.y))
+      });
+    },
+    onPointerUp:()=>{drag.current=null}
+  });
+
   if(!host){
-    return box("flex flex-col w-full p-4 gap-2 text-foreground",[
-      box("font-semibold text-sm","Site Boosts"),
-      hint("Open an http or https webpage to customize it with a Boost.")
+    return cardWrap([
+      dragHeader(""),
+      box("p-3",hint("Open an http or https webpage to customize it with a Boost."))
     ]);
   }
 
-  const sliderRow=(title,key,range,unit)=>box("flex flex-row items-center justify-between gap-2 py-1",[
-    box("text-xs leading-[15px] w-20 shrink-0",title),
+  const sliderRow=(title,key,range,unit)=>box("flex flex-row items-center justify-between gap-2 py-0.5",[
+    box("text-xs leading-[15px] w-16 shrink-0",title),
     slider(range,current[key],v=>patch({[key]:v})),
-    box("text-xs leading-[15px] text-muted w-10 text-right shrink-0",current[key]+unit)
+    box("text-xs leading-[15px] text-muted w-9 text-right shrink-0",current[key]+unit)
   ],{key});
 
   const cases=[["none","Default"],["lowercase","abc"],["uppercase","ABC"],["capitalize","Abc"]];
 
-  return box("flex flex-col w-full p-3 gap-4 text-foreground shrink-0",[
-    box("flex flex-row items-center justify-between gap-2",[
-      box("flex flex-col min-w-0 flex-1",[
-        box("font-semibold text-sm leading-[18px] truncate",host),
-        hint("Works alongside Adaptive Dark Mode")
+  return cardWrap([
+    dragHeader("Works with Adaptive Dark Mode"),
+    box("flex flex-col p-3 gap-3 shrink-0",[
+      msg?hint(msg):null,
+      box("flex flex-col gap-1 bg-surface border border-border rounded-[6px] p-2",[
+        heading("Color & tone"),
+        sliderRow("Brightness","brightness",[60,140],"%"),
+        sliderRow("Contrast","contrast",[60,150],"%"),
+        sliderRow("Saturation","saturate",[0,200],"%"),
+        sliderRow("Hue","hue",[0,360],"°"),
+        box("flex flex-row items-center justify-between gap-2 pt-1",[
+          box("text-xs leading-[15px] w-16 shrink-0","Tint"),
+          jsx(TextInput,{class:"w-[92px] h-7",value:current.tint||"",placeholder:"#6C63FF",onChange:v=>patch({tint:v})}),
+          box("text-xs leading-[15px] text-muted w-9 text-right shrink-0",current.tintOpacity+"%")
+        ]),
+        sliderRow("Tint level","tintOpacity",[0,40],"%")
       ]),
-      toggle(current.enabled,v=>patch({enabled:v}))
-    ]),
-    msg?hint(msg):null,
-    box("flex flex-col gap-1.5 bg-surface border border-border rounded-[4px] p-2.5",[
-      heading("Color & tone"),
-      sliderRow("Brightness","brightness",[60,140],"%"),
-      sliderRow("Contrast","contrast",[60,150],"%"),
-      sliderRow("Saturation","saturate",[0,200],"%"),
-      sliderRow("Hue","hue",[0,360],"°"),
-      box("flex flex-row items-center justify-between gap-2 pt-1",[
-        box("text-xs leading-[15px] w-20 shrink-0","Tint"),
-        jsx(TextInput,{class:"w-[96px] h-7",value:current.tint||"",placeholder:"#6C63FF",onChange:v=>patch({tint:v})}),
-        box("text-xs leading-[15px] text-muted w-10 text-right shrink-0",current.tintOpacity+"%")
+      box("flex flex-col gap-1.5 bg-surface border border-border rounded-[6px] p-2",[
+        heading("Text"),
+        sliderRow("Size","size",[80,150],"%"),
+        box("flex flex-row items-center justify-between gap-2",[
+          box("text-xs leading-[15px]","Case"),
+          box("flex flex-row gap-1",cases.map(([k,t])=>
+            box("rounded-[4px] cursor-pointer text-xs px-1.5 py-1 "+(current.textCase===k?"bg-[#0A84FF] text-white":"bg-surface-hover text-foreground"),t,{key:k,onClick:()=>patch({textCase:k})})
+          ))
+        ])
       ]),
-      sliderRow("Tint level","tintOpacity",[0,40],"%")
-    ]),
-    box("flex flex-col gap-2 bg-surface border border-border rounded-[4px] p-2.5",[
-      heading("Text"),
-      sliderRow("Size","size",[80,150],"%"),
-      box("flex flex-row items-center justify-between gap-2",[
-        box("text-xs leading-[15px]","Case"),
-        box("flex flex-row gap-1",cases.map(([k,t])=>
-          box("rounded-[4px] cursor-pointer text-xs px-2 py-1 "+(current.textCase===k?"bg-[#0A84FF] text-white":"bg-surface-hover text-foreground"),t,{key:k,onClick:()=>patch({textCase:k})})
-        ))
+      box("flex flex-row items-center gap-2",[
+        box("flex-1 text-center rounded-[4px] bg-surface border border-border hover:bg-surface-hover cursor-pointer text-xs py-1.5","⚡ Zap element",{onClick:runZap}),
+        box("rounded-[4px] bg-surface border border-border hover:bg-surface-hover cursor-pointer text-xs px-2.5 py-1.5","Reset",{onClick:resetSite})
+      ]),
+      box("flex flex-col gap-1 bg-surface border border-border rounded-[6px] p-2",[
+        heading("Custom CSS"),
+        jsx(TextInput,{class:"w-full h-7",value:current.css||"",placeholder:"body { max-width: 900px; }",onChange:v=>patch({css:v})})
       ])
-    ]),
-    box("flex flex-row items-center gap-2",[
-      box("flex-1 text-center rounded-[4px] bg-surface border border-border hover:bg-surface-hover cursor-pointer text-sm py-1.5","⚡ Zap element",{onClick:runZap}),
-      box("rounded-[4px] bg-surface border border-border hover:bg-surface-hover cursor-pointer text-sm px-3 py-1.5","Reset",{onClick:resetSite})
-    ]),
-    box("flex flex-col gap-1.5 bg-surface border border-border rounded-[4px] p-2.5",[
-      heading("Custom CSS"),
-      jsx(TextInput,{class:"w-full h-8",value:current.css||"",placeholder:"body { max-width: 900px; }",onChange:v=>patch({css:v})})
     ])
   ]);
 }
