@@ -1,31 +1,48 @@
 import * as fs from "ardia/fs";
 import {fetch as request} from "ardia/net";
 import * as chrome from "ardia/chrome";
-import {syncAllBoosts} from "./boosts-core.js";
+import * as tabs from "ardia/tabs";
+import * as scripts from "ardia/scripts";
+import {hostFromUrl,syncAllBoosts} from "./boosts-core.js";
 
 syncAllBoosts().catch(e=>console.warn("Boosts init skipped",String(e)));
 
-let boostsHandle=null;
-let boostsBusy=false;
-async function toggleBoosts(){
-  if(boostsBusy)return;
-  boostsBusy=true;
+// Inject the floating draggable Site Boosts Shadow DOM card script onto all http/https pages
+async function registerBoostsPageScript(){
   try{
-    if(typeof boostsHandle==="number"){
-      const h=boostsHandle;
-      boostsHandle=null;
-      try{await chrome.closeDock("right")}catch{}
-      try{await chrome.unregister(h)}catch{}
-      return;
-    }
-    const h=await chrome.registerDock({id:"tweaks-boosts",title:"Site Boosts",edge:"right",view:"boosts.js"});
-    if(typeof h==="number"){
-      boostsHandle=h;
-      try{await chrome.openDock("right")}catch{}
-    }
-  }catch(e){console.warn("Could not toggle Site Boosts",String(e))}
-  finally{boostsBusy=false}
+    const dir=fs.paths().pluginDir+"/";
+    const code=await fs.readText(dir+"boosts-page.js");
+    try{scripts.unregisterScript("tweaks-boosts-page")}catch{}
+    scripts.registerScript({
+      id:"tweaks-boosts-page",
+      matches:["http://*/*","https://*/*"],
+      code,
+      runAt:"document_idle",
+      world:"ISOLATED",
+      allFrames:false
+    });
+  }catch(e){console.warn("Could not register Boosts page script",String(e))}
 }
+registerBoostsPageScript();
+
+let signalCount=0;
+async function toggleBoosts(){
+  try{
+    const tab=await tabs.active();
+    const host=hostFromUrl(tab?.url||"");
+    const matches=host?["http://"+host+"/*","https://"+host+"/*"]:["http://*/*","https://*/*"];
+    signalCount++;
+    const css=":root { --ardia-boosts-nonce: "+Date.now()+"-"+signalCount+"; }";
+    try{scripts.unregisterStyle("tweaks-boosts-signal")}catch{}
+    scripts.registerStyle({
+      id:"tweaks-boosts-signal",
+      matches,
+      css,
+      allFrames:false
+    });
+  }catch(e){console.warn("Could not toggle Site Boosts",String(e))}
+}
+
 try{
   chrome.command.on(ev=>{
     const id=ev?.command||ev?.id||ev;
