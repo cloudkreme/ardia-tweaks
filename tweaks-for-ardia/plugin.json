@@ -3,7 +3,7 @@
   "id": "tweaks-for-ardia",
   "name": "Tweaks for Ardia",
   "description": "Customize tabs, text and colors in Settings → Appearance → Tweaks.",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "capabilities": {
     "chrome": true,
     "uiOverrides": true,

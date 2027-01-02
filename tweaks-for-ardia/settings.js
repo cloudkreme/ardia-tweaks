@@ -1,4 +1,4 @@
-// Tweaks for Ardia 1.2.1
+// Tweaks for Ardia 1.2.2
 import {jsx} from "ardia/ui";
 import {Canvas,TextInput} from "ardia/widgets";
 import {call} from "ardia/browser";
@@ -261,6 +261,7 @@ export default function Settings(props,cx){
   const signal=text=>update({text});
   const [hasBackup,setBackup]=cx.useState(null);
   const [tint,setTint]=cx.useState(15);
+  const [peekMs,setPeekMs]=cx.useState(0);
   const working=cx.useRef(false),tintTimer=cx.useRef(null);
   const [expanded,expand]=cx.useState(false);
   const [activeCorner,setActiveCorner]=cx.useState(null);
@@ -268,10 +269,12 @@ export default function Settings(props,cx){
     titleText("Tweaks"),box("text-muted text-lg",expanded?"⌄":"›")
   ],{onClick:()=>expand(!expanded)});
   if(!expanded)return header;
+  const peekFile=()=>fs.paths().configDir+"/peek-animation.txt";
   if(!started.current){
     started.current=true;
-    Promise.all([connect(fs,signal),fs.exists(backup).then(async exists=>exists?JSON.parse(await fs.readText(backup)):null)])
-      .then(([s,saved])=>{setBackup(!!saved);if(saved&&typeof saved.tint==="number")setTint(saved.tint);state.current=s;signal("")})
+    const readPeek=()=>fs.exists(peekFile()).then(async e=>e?Number((await fs.readText(peekFile())).trim()):0).catch(()=>0);
+    Promise.all([connect(fs,signal),fs.exists(backup).then(async exists=>exists?JSON.parse(await fs.readText(backup)):null),readPeek()])
+      .then(([s,saved,pm])=>{setBackup(!!saved);if(saved&&typeof saved.tint==="number")setTint(saved.tint);if(Number.isFinite(pm))setPeekMs(pm);state.current=s;signal("")})
       .catch(e=>signal(String(e.message||e)));
   }
   const s=state.current;
@@ -351,10 +354,27 @@ export default function Settings(props,cx){
       ])
     ]);
   }
+  function peekRow(){
+    const modes=[[0,"Instant"],[60,"Fast"],[150,"Default"]];
+    async function pick(ms){
+      setPeekMs(ms);
+      try{await fs.writeText(peekFile(),String(ms)+"\n",{})}
+      catch(e){signal("Could not save autohide animation. "+String(e.message||e))}
+    }
+    return box("flex flex-row w-full items-center gap-3 px-[14px] py-[8px] min-h-[40px] border-t border-border shrink-0",[
+      box("flex flex-col flex-1 min-w-0 gap-[2px]",[
+        titleText("Autohide animation"),
+        hint("Requires the companion Windows build. Instant avoids Windows slide trails.")
+      ]),
+      box("flex flex-row items-center gap-1 shrink-0",modes.map(([ms,label])=>
+        box("rounded-[4px] cursor-pointer text-xs leading-[15px] px-2.5 py-1 "+(peekMs===ms?"bg-[#0A84FF] text-white":"bg-surface-hover text-foreground"),label,{key:ms,onClick:()=>pick(ms)})
+      ))
+    ],{key:"peek-animation"});
+  }
   const section=([title,description,items])=>box("flex flex-col gap-2 w-full shrink-0",[
     headingText(title),
     title==="Corners"?cornersPreview(s.data,activeCorner):null,
-    box("flex flex-col bg-surface border border-border rounded-[2px] w-full shrink-0",items.map(row))
+    box("flex flex-col bg-surface border border-border rounded-[2px] w-full shrink-0",[...items.map(row),...(title==="Sidebar"?[peekRow()]:[])])
   ],{key:title});
   return box("flex flex-col w-full gap-5 text-foreground shrink-0",[
     header,status.text&&status.text!=="Saving…"?hint(status.text):null,
