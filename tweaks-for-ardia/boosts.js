@@ -1,4 +1,4 @@
-// Tweaks for Ardia - Site Boosts (1.3.5)
+// Tweaks for Ardia - Site Boosts (1.3.6)
 import {jsx} from "ardia/ui";
 import {Canvas,TextInput} from "ardia/widgets";
 import {call} from "ardia/browser";
@@ -115,6 +115,7 @@ export default function Boosts(props,cx){
   function patch(changes){
     if(!host)return;
     const nextBoost={...current,...changes};
+    if(changes.tint&&/^#[0-9a-f]{6}$/i.test(changes.tint)&&!nextBoost.tintOpacity)nextBoost.tintOpacity=15;
     const nextAll={...all,[host]:nextBoost};
     setAll(nextAll);
     try{applyBoostStyle(host,nextBoost);setMsg("")}
@@ -149,28 +150,16 @@ export default function Boosts(props,cx){
     try{call("commands.run",{command:"tweaks.boosts"})}catch{}
   }
 
-  const cardWrap=children=>box("absolute w-[252px] bg-[#14141B] border border-border rounded-[10px] shadow-lg text-foreground flex flex-col overflow-hidden shrink-0",children,{
-    style:{right:pos.right+"px",top:pos.top+"px",zIndex:9999}
-  });
+  const cardWrap=children=>box("w-full h-full bg-[#101017] text-foreground flex flex-col overflow-y-scroll shrink-0",children);
 
-  const dragHeader=(subtitle)=>box("flex flex-row items-center justify-between gap-2 px-3 py-2 border-b border-border bg-surface cursor-grab",[
+  const dragHeader=(subtitle)=>box("flex flex-row items-center justify-between gap-2 px-3 py-2.5 border-b border-border bg-[#13131B] shrink-0",[
     box("flex flex-col min-w-0 flex-1",[
       box("font-semibold text-sm leading-[18px] truncate",host||"Site Boosts"),
       subtitle?hint(subtitle):null
     ]),
     host?toggle(current.enabled,v=>patch({enabled:v})):null,
     box("text-muted hover:text-foreground cursor-pointer text-base px-1","×",{onClick:closeSelf})
-  ],{
-    onPointerDown:e=>{drag.current={x:e.x,y:e.y,right:pos.right,top:pos.top}},
-    onPointerMove:e=>{
-      if(!drag.current||!e.pressed)return;
-      setPos({
-        right:Math.max(8,drag.current.right-(e.x-drag.current.x)),
-        top:Math.max(8,drag.current.top+(e.y-drag.current.y))
-      });
-    },
-    onPointerUp:()=>{drag.current=null}
-  });
+  ]);
 
   if(!host){
     return cardWrap([

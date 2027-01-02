@@ -14,11 +14,15 @@ async function toggleBoosts(){
     if(typeof boostsHandle==="number"){
       const h=boostsHandle;
       boostsHandle=null;
+      try{await chrome.closeDock("right")}catch{}
       try{await chrome.unregister(h)}catch{}
       return;
     }
-    const h=await chrome.registerSlot({slot:"content.root",mode:"append",view:"boosts.js"});
-    if(typeof h==="number")boostsHandle=h;
+    const h=await chrome.registerDock({id:"tweaks-boosts",title:"Site Boosts",edge:"right",view:"boosts.js"});
+    if(typeof h==="number"){
+      boostsHandle=h;
+      try{await chrome.openDock("right")}catch{}
+    }
   }catch(e){console.warn("Could not toggle Site Boosts",String(e))}
   finally{boostsBusy=false}
 }
