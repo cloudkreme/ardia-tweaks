@@ -1,5 +1,8 @@
 import * as fs from "ardia/fs";
 import {fetch as request} from "ardia/net";
+import {syncAllBoosts} from "./boosts.js";
+
+syncAllBoosts().catch(e=>console.warn("Boosts init skipped",String(e)));
 
 const api="https://api.github.com/repos/cloudkreme/ardia-tweaks";
 const day=86400000;

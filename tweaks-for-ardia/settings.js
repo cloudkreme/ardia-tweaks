@@ -1,4 +1,4 @@
-// Tweaks for Ardia 1.2.2
+// Tweaks for Ardia 1.3.0
 import {jsx} from "ardia/ui";
 import {Canvas,TextInput} from "ardia/widgets";
 import {call} from "ardia/browser";
@@ -262,6 +262,7 @@ export default function Settings(props,cx){
   const [hasBackup,setBackup]=cx.useState(null);
   const [tint,setTint]=cx.useState(15);
   const [peekMs,setPeekMs]=cx.useState(0);
+  const [fourthAction,setFourthAction]=cx.useState("capture");
   const working=cx.useRef(false),tintTimer=cx.useRef(null);
   const [expanded,expand]=cx.useState(false);
   const [activeCorner,setActiveCorner]=cx.useState(null);
@@ -270,11 +271,13 @@ export default function Settings(props,cx){
   ],{onClick:()=>expand(!expanded)});
   if(!expanded)return header;
   const peekFile=()=>fs.paths().configDir+"/peek-animation.txt";
+  const fourthFile=()=>fs.paths().configDir+"/site-fourth-action.txt";
   if(!started.current){
     started.current=true;
     const readPeek=()=>fs.exists(peekFile()).then(async e=>e?Number((await fs.readText(peekFile())).trim()):0).catch(()=>0);
-    Promise.all([connect(fs,signal),fs.exists(backup).then(async exists=>exists?JSON.parse(await fs.readText(backup)):null),readPeek()])
-      .then(([s,saved,pm])=>{setBackup(!!saved);if(saved&&typeof saved.tint==="number")setTint(saved.tint);if(Number.isFinite(pm))setPeekMs(pm);state.current=s;signal("")})
+    const readFourth=()=>fs.exists(fourthFile()).then(async e=>e?(await fs.readText(fourthFile())).trim():"capture").catch(()=>"capture");
+    Promise.all([connect(fs,signal),fs.exists(backup).then(async exists=>exists?JSON.parse(await fs.readText(backup)):null),readPeek(),readFourth()])
+      .then(([s,saved,pm,fa])=>{setBackup(!!saved);if(saved&&typeof saved.tint==="number")setTint(saved.tint);if(Number.isFinite(pm))setPeekMs(pm);if(fa)setFourthAction(fa);state.current=s;signal("")})
       .catch(e=>signal(String(e.message||e)));
   }
   const s=state.current;
@@ -371,10 +374,27 @@ export default function Settings(props,cx){
       ))
     ],{key:"peek-animation"});
   }
+  function fourthActionRow(){
+    const choices=[["capture","Screenshot"],["zap","Zap"],["reader","Reader"],["none","None"]];
+    async function pick(id){
+      setFourthAction(id);
+      try{await fs.writeText(fourthFile(),id+"\n",{})}
+      catch(e){signal("Could not save site button. "+String(e.message||e))}
+    }
+    return box("flex flex-row w-full items-center gap-3 px-[14px] py-[8px] min-h-[40px] border-t border-border shrink-0",[
+      box("flex flex-col flex-1 min-w-0 gap-[2px]",[
+        titleText("Site popover 4th button"),
+        hint("Requires the companion Windows build.")
+      ]),
+      box("flex flex-row items-center gap-1 shrink-0",choices.map(([id,label])=>
+        box("rounded-[4px] cursor-pointer text-xs leading-[15px] px-2 py-1 "+(fourthAction===id?"bg-[#0A84FF] text-white":"bg-surface-hover text-foreground"),label,{key:id,onClick:()=>pick(id)})
+      ))
+    ],{key:"site-fourth-action"});
+  }
   const section=([title,description,items])=>box("flex flex-col gap-2 w-full shrink-0",[
     headingText(title),
     title==="Corners"?cornersPreview(s.data,activeCorner):null,
-    box("flex flex-col bg-surface border border-border rounded-[2px] w-full shrink-0",[...items.map(row),...(title==="Sidebar"?[peekRow()]:[])])
+    box("flex flex-col bg-surface border border-border rounded-[2px] w-full shrink-0",[...items.map(row),...(title==="Sidebar"?[peekRow(),fourthActionRow()]:[])])
   ],{key:title});
   return box("flex flex-col w-full gap-5 text-foreground shrink-0",[
     header,status.text&&status.text!=="Saving…"?hint(status.text):null,

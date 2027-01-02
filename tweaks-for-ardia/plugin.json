@@ -3,11 +3,16 @@
   "id": "tweaks-for-ardia",
   "name": "Tweaks for Ardia",
   "description": "Customize tabs, text and colors in Settings → Appearance → Tweaks.",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "capabilities": {
     "chrome": true,
     "uiOverrides": true,
     "fs": true,
+    "tabs": true,
+    "scripts": [
+      "http://*/*",
+      "https://*/*"
+    ],
     "net": [
       "api.github.com"
     ],
@@ -20,6 +25,20 @@
         "key": "appearance",
         "mode": "append",
         "view": "settings.js"
+      }
+    ],
+    "docks": [
+      {
+        "id": "tweaks.boosts",
+        "title": "Site Boosts",
+        "edge": "right",
+        "view": "boosts.js"
+      }
+    ],
+    "commands": [
+      {
+        "id": "tweaks.boosts",
+        "title": "Site Boosts"
       }
     ]
   },
