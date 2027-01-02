@@ -6,15 +6,21 @@ import {syncAllBoosts} from "./boosts.js";
 syncAllBoosts().catch(e=>console.warn("Boosts init skipped",String(e)));
 
 let boostsHandle=null;
-function toggleBoosts(){
-  if(boostsHandle){
-    try{chrome.unregister(boostsHandle)}catch{}
-    boostsHandle=null;
-    return;
-  }
+let boostsBusy=false;
+async function toggleBoosts(){
+  if(boostsBusy)return;
+  boostsBusy=true;
   try{
-    boostsHandle=chrome.registerSlot({slot:"content.root",mode:"append",view:"boosts.js"});
-  }catch(e){console.warn("Could not open Site Boosts",String(e))}
+    if(typeof boostsHandle==="number"){
+      const h=boostsHandle;
+      boostsHandle=null;
+      try{await chrome.unregister(h)}catch{}
+      return;
+    }
+    const h=await chrome.registerSlot({slot:"content.root",mode:"append",view:"boosts.js"});
+    if(typeof h==="number")boostsHandle=h;
+  }catch(e){console.warn("Could not toggle Site Boosts",String(e))}
+  finally{boostsBusy=false}
 }
 try{
   chrome.command.on(ev=>{
