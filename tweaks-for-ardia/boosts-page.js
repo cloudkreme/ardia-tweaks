@@ -321,10 +321,12 @@
   }
 
   // Alt+B shortcut inside webpage + Escape to close
+  let lastKeyToggleAt = 0;
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && open) { closeCard(); return; }
     if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key.toLowerCase() === "b") {
       e.preventDefault(); e.stopPropagation();
+      lastKeyToggleAt = Date.now();
       toggleCard();
     }
   }, true);
@@ -336,7 +338,8 @@
     const cur = getComputedStyle(document.documentElement).getPropertyValue("--ardia-boosts-nonce").trim();
     if (cur && cur !== lastNonce) {
       lastNonce = cur;
+      if (Date.now() - lastKeyToggleAt < 900) return;
       toggleCard();
     }
-  }, 180);
+  }, 140);
 })();
