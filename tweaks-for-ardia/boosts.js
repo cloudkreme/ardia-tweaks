@@ -1,4 +1,4 @@
-// Tweaks for Ardia - Site Boosts (1.3.1)
+// Tweaks for Ardia - Site Boosts (1.3.5)
 import {jsx} from "ardia/ui";
 import {Canvas,TextInput} from "ardia/widgets";
 import {call} from "ardia/browser";
@@ -32,7 +32,7 @@ export function buildBoostCss(b){
   if(b.textCase&&b.textCase!=="none")rules.push("body, body * { text-transform: "+b.textCase+" !important; }");
   if(/^#[0-9a-f]{6}$/i.test(b.tint||"")&&b.tintOpacity>0){
     const a=Math.min(0.45,Math.max(0,b.tintOpacity/100)).toFixed(2);
-    rules.push("html::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 2147483647; background: "+b.tint+"; opacity: "+a+"; mix-blend-mode: color; }");
+    rules.push("html::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 2147483647; background: "+b.tint+"; opacity: "+a+"; }");
   }
   if((b.css||"").trim())rules.push(b.css.trim());
   return rules.join("\n");
@@ -105,8 +105,8 @@ export default function Boosts(props,cx){
     loadAllBoosts().then(data=>setAll(data));
     refreshHost();
     try{
-      tabs.on?.("activeChanged",()=>refreshHost());
-      tabs.on?.("updated",()=>refreshHost());
+      tabs.activeChanged?.on?.(()=>refreshHost());
+      tabs.updated?.on?.(()=>refreshHost());
     }catch{}
   }
 

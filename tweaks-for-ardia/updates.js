@@ -17,8 +17,9 @@ function toggleBoosts(){
   }catch(e){console.warn("Could not open Site Boosts",String(e))}
 }
 try{
-  chrome.on("command",ev=>{
-    if(ev?.id==="tweaks.boosts"||ev==="tweaks.boosts")toggleBoosts();
+  chrome.command.on(ev=>{
+    const id=ev?.command||ev?.id||ev;
+    if(id==="tweaks.boosts")toggleBoosts();
   });
 }catch(e){console.warn("Boosts command hook skipped",String(e))}
 

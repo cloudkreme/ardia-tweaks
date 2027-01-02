@@ -1,4 +1,4 @@
-// Tweaks for Ardia 1.3.4
+// Tweaks for Ardia 1.3.5
 import {jsx} from "ardia/ui";
 import {Canvas,TextInput} from "ardia/widgets";
 import {call} from "ardia/browser";
@@ -261,9 +261,11 @@ export default function Settings(props,cx){
   const signal=text=>update({text});
   const [hasBackup,setBackup]=cx.useState(null);
   const [tint,setTint]=cx.useState(15);
-  const [peekMs,setPeekMs]=cx.useState(0);
+  const [peekMode,setPeekMode]=cx.useState("0");
   const [fourthAction,setFourthAction]=cx.useState("boosts");
   const [paletteScale,setPaletteScale]=cx.useState(100);
+  const [paletteRows,setPaletteRows]=cx.useState(6);
+  const [openMenu,setOpenMenu]=cx.useState("");
   const working=cx.useRef(false),tintTimer=cx.useRef(null),palTimer=cx.useRef(null);
   const [expanded,expand]=cx.useState(false);
   const [activeCorner,setActiveCorner]=cx.useState(null);
@@ -274,13 +276,15 @@ export default function Settings(props,cx){
   const peekFile=()=>fs.paths().configDir+"/peek-animation.txt";
   const fourthFile=()=>fs.paths().configDir+"/site-fourth-action.txt";
   const palFile=()=>fs.paths().configDir+"/command-palette-scale.txt";
+  const rowsFile=()=>fs.paths().configDir+"/command-palette-rows.txt";
   if(!started.current){
     started.current=true;
-    const readPeek=()=>fs.exists(peekFile()).then(async e=>e?Number((await fs.readText(peekFile())).trim()):0).catch(()=>0);
+    const readPeek=()=>fs.exists(peekFile()).then(async e=>e?(await fs.readText(peekFile())).trim():"0").catch(()=>"0");
     const readFourth=()=>fs.exists(fourthFile()).then(async e=>e?(await fs.readText(fourthFile())).trim():"boosts").catch(()=>"boosts");
     const readPal=()=>fs.exists(palFile()).then(async e=>e?Number((await fs.readText(palFile())).trim()):100).catch(()=>100);
-    Promise.all([connect(fs,signal),fs.exists(backup).then(async exists=>exists?JSON.parse(await fs.readText(backup)):null),readPeek(),readFourth(),readPal()])
-      .then(([s,saved,pm,fa,ps])=>{setBackup(!!saved);if(saved&&typeof saved.tint==="number")setTint(saved.tint);if(Number.isFinite(pm))setPeekMs(pm);if(fa)setFourthAction(fa);if(Number.isFinite(ps)&&ps>=75&&ps<=125)setPaletteScale(ps);state.current=s;signal("")})
+    const readRows=()=>fs.exists(rowsFile()).then(async e=>e?Number((await fs.readText(rowsFile())).trim()):6).catch(()=>6);
+    Promise.all([connect(fs,signal),fs.exists(backup).then(async exists=>exists?JSON.parse(await fs.readText(backup)):null),readPeek(),readFourth(),readPal(),readRows()])
+      .then(([s,saved,pm,fa,ps,pr])=>{setBackup(!!saved);if(saved&&typeof saved.tint==="number")setTint(saved.tint);if(pm)setPeekMode(pm);if(fa)setFourthAction(fa);if(Number.isFinite(ps)&&ps>=75&&ps<=125)setPaletteScale(ps);if(Number.isFinite(pr)&&pr>=4&&pr<=10)setPaletteRows(pr);state.current=s;signal("")})
       .catch(e=>signal(String(e.message||e)));
   }
   const s=state.current;
@@ -360,21 +364,34 @@ export default function Settings(props,cx){
       ])
     ]);
   }
+  function dropdown(id,current,choices,onPick){
+    const open=openMenu===id;
+    const currentLabel=choices.find(c=>String(c[0])===String(current))?.[1]||String(current);
+    return box("relative shrink-0",[
+      box("flex flex-row items-center justify-between gap-2 min-w-[136px] h-8 px-2.5 rounded-[4px] bg-surface-hover border border-border cursor-pointer text-sm leading-[18px] text-foreground",[
+        box("truncate",currentLabel),
+        box("text-xs text-muted leading-none","▾")
+      ],{onClick:()=>setOpenMenu(open?"":id)}),
+      open?box("absolute right-0 top-9 min-w-[148px] flex flex-col bg-[#16161E] border border-border rounded-[6px] shadow-xl p-1 gap-0.5",choices.map(([val,lbl])=>
+        box("text-xs leading-[16px] px-2.5 py-1.5 rounded-[4px] cursor-pointer "+(String(current)===String(val)?"bg-[#0A84FF] text-white":"text-foreground hover:bg-surface-hover"),lbl,{
+          key:String(val),onClick:()=>{setOpenMenu("");onPick(val)}
+        })
+      ),{style:{zIndex:50}}):null
+    ]);
+  }
   function peekRow(){
-    const modes=[[0,"Instant"],[60,"Fast"],[150,"Default"]];
-    async function pick(ms){
-      setPeekMs(ms);
-      try{await fs.writeText(peekFile(),String(ms)+"\n",{})}
+    const modes=[["0","Instant"],["content","Content fade"],["60","Fast"],["150","Default"]];
+    async function pick(val){
+      setPeekMode(String(val));
+      try{await fs.writeText(peekFile(),String(val)+"\n",{})}
       catch(e){signal("Could not save autohide animation. "+String(e.message||e))}
     }
     return box("flex flex-row w-full items-center gap-3 px-[14px] py-[8px] min-h-[40px] border-t border-border shrink-0",[
       box("flex flex-col flex-1 min-w-0 gap-[2px]",[
         titleText("Autohide animation"),
-        hint("Requires the companion Windows build. Instant avoids Windows slide trails.")
+        hint("Instant and Content fade avoid Windows slide trails.")
       ]),
-      box("flex flex-row items-center gap-1 shrink-0",modes.map(([ms,label])=>
-        box("rounded-[4px] cursor-pointer text-xs leading-[15px] px-2.5 py-1 "+(peekMs===ms?"bg-[#0A84FF] text-white":"bg-surface-hover text-foreground"),label,{key:ms,onClick:()=>pick(ms)})
-      ))
+      dropdown("peek",peekMode,modes,pick)
     ],{key:"peek-animation"});
   }
   function fourthActionRow(){
@@ -387,11 +404,9 @@ export default function Settings(props,cx){
     return box("flex flex-row w-full items-center gap-3 px-[14px] py-[8px] min-h-[40px] border-t border-border shrink-0",[
       box("flex flex-col flex-1 min-w-0 gap-[2px]",[
         titleText("Site popover 4th button"),
-        hint("Requires the companion Windows build.")
+        hint("Choose the extra action in the site controls popover.")
       ]),
-      box("flex flex-row items-center gap-1 shrink-0",choices.map(([id,label])=>
-        box("rounded-[4px] cursor-pointer text-xs leading-[15px] px-2 py-1 "+(fourthAction===id?"bg-[#0A84FF] text-white":"bg-surface-hover text-foreground"),label,{key:id,onClick:()=>pick(id)})
-      ))
+      dropdown("fourth",fourthAction,choices,pick)
     ],{key:"site-fourth-action"});
   }
   function paletteScaleRow(){
@@ -406,7 +421,7 @@ export default function Settings(props,cx){
     return box("flex flex-row w-full items-center gap-3 px-[14px] py-[8px] min-h-[40px] border-t border-border shrink-0",[
       box("flex flex-col flex-1 min-w-0 gap-[2px]",[
         titleText("Command palette scale"),
-        hint("Requires the companion Windows build. Scales command palette text independently.")
+        hint("Scales command palette input, rows, and hints independently.")
       ]),
       box("flex flex-row items-center gap-2",[
         slider([75,125],paletteScale,changePal),
@@ -414,12 +429,27 @@ export default function Settings(props,cx){
       ])
     ],{key:"command-palette-scale"});
   }
+  function paletteRowsRow(){
+    const choices=[4,5,6,7,8,9,10].map(n=>[n,n+" rows"]);
+    async function pick(n){
+      setPaletteRows(Number(n));
+      try{await fs.writeText(rowsFile(),String(n)+"\n",{})}
+      catch(e){signal("Could not save command palette rows. "+String(e.message||e))}
+    }
+    return box("flex flex-row w-full items-center gap-3 px-[14px] py-[8px] min-h-[40px] border-t border-border shrink-0",[
+      box("flex flex-col flex-1 min-w-0 gap-[2px]",[
+        titleText("Command palette rows"),
+        hint("Maximum suggestions shown before scrolling.")
+      ]),
+      dropdown("pal-rows",paletteRows,choices,pick)
+    ],{key:"command-palette-rows"});
+  }
   const section=([title,description,items])=>box("flex flex-col gap-2 w-full shrink-0",[
     headingText(title),
     title==="Corners"?cornersPreview(s.data,activeCorner):null,
     box("flex flex-col bg-surface border border-border rounded-[2px] w-full shrink-0",[
       ...items.map(row),
-      ...(title==="Size and text"?[paletteScaleRow()]:[]),
+      ...(title==="Size and text"?[paletteScaleRow(),paletteRowsRow()]:[]),
       ...(title==="Sidebar"?[peekRow(),fourthActionRow()]:[])
     ])
   ],{key:title});
